@@ -31,9 +31,19 @@ os.makedirs(CACHE_DIR, exist_ok=True)
 
 
 def load_static_tess_url_index() -> dict:
-    """Build TIC -> (url, sector_label) dict from static MAST bulk scripts."""
+    """Build TIC -> (url, sector_label) dict from outputs/tess_benchmark_urls.csv
+    (for fast standalone reproduction) or local data/ MAST manifests."""
     tic_to_url = {}
-    # 1. Local cached s109 (SPOC 120s) and s086 (TESS-SPOC FFI)
+    bench_csv = os.path.join(AUDIT_DIR, "tess_benchmark_urls.csv")
+    if os.path.exists(bench_csv):
+        bdf = pd.read_csv(bench_csv)
+        for tic, url, lbl in zip(bdf["tic"], bdf["fits_url"], bdf["sector_label"]):
+            tic_to_url[int(tic)] = (str(url), str(lbl))
+        print(f"Loaded {len(tic_to_url)} benchmark static TESS URLs from {bench_csv}", flush=True)
+        return tic_to_url
+
+    # Fallback: read or download static MAST manifests into data/
+    os.makedirs(DATA_DIR, exist_ok=True)
     for fname, label in [
         ("s109_spoc_120s.csv", "SPOC-S109"),
         ("s086_tess_spoc_ffi.csv", "TESS-SPOC-S086"),
@@ -48,9 +58,23 @@ def load_static_tess_url_index() -> dict:
                 if t_int not in tic_to_url:
                     tic_to_url[t_int] = (str(url), label)
 
-    # 2. Fetch recent SPOC 120s AND TESS-SPOC FFI static sector scripts (zero API hangs!)
     for sec in (85, 84, 83, 82, 81, 80):
         cache_s = os.path.join(DATA_DIR, f"s{sec:03d}_spoc_120s.csv")
+        if not os.path.exists(cache_s):
+            url_sh = f"https://archive.stsci.edu/missions/tess/download_scripts/sector/tesscurl_sector_{sec}_lc.sh"
+            try:
+                r = requests.get(url_sh, timeout=30)
+                if r.status_code == 200:
+                    pairs = []
+                    for line in r.text.splitlines():
+                        if "_lc.fits" in line:
+                            m_u = re.search(r"(https://\S+_lc\.fits)", line)
+                            m_t = re.search(r"-(\d{16})-", line)
+                            if m_u and m_t:
+                                pairs.append((int(m_t.group(1)), m_u.group(1)))
+                    pd.DataFrame(pairs, columns=["tic", "url"]).to_csv(cache_s, index=False)
+            except Exception:
+                continue
         if os.path.exists(cache_s):
             df = pd.read_csv(cache_s)
             for tic, url in zip(df["tic"], df["url"]):
@@ -196,7 +220,7 @@ def analyze_alias_with_tess(time_arr, flux, p_eb, p_nss):
     if len(durs) == 0:
         durs = np.array([0.05 * p_short])
 
-    p_grid_s = np.linspace(p_short * 0.995, p_short * 1.005, 80)
+    p_grid_s = np.linspace(p_short * 0.985, p_short * 1.015, 240)
     res_s = bls.power(p_grid_s, durs, objective="snr")
     ib = int(np.argmax(res_s.power))
     p_s_fit = float(res_s.period[ib])
@@ -318,8 +342,13 @@ def main():
     print(f"Loaded {len(alias_df)} Gaia DR4 harmonic-alias systems (2x + 0.5x)", flush=True)
 
     tic_url_map = load_static_tess_url_index()
-    cdf = fetch_ra_dec_for_aliases(alias_df)
-    gaia_to_tic = map_gaia_to_tic_vizier(cdf)
+    bench_csv = os.path.join(AUDIT_DIR, "tess_benchmark_urls.csv")
+    if os.path.exists(bench_csv):
+        bdf = pd.read_csv(bench_csv)
+        gaia_to_tic = dict(zip(bdf["source_id"].astype(int), bdf["tic"].astype(int)))
+    else:
+        cdf = fetch_ra_dec_for_aliases(alias_df)
+        gaia_to_tic = map_gaia_to_tic_vizier(cdf)
 
     alias_df["tic"] = alias_df["source_id"].map(gaia_to_tic)
     matched = alias_df[alias_df["tic"].isin(tic_url_map.keys())].copy()

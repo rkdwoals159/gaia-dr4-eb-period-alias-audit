@@ -133,42 +133,41 @@ def make_fig1():
     axC.set_title("C. Physical Mechanism: Inverted Depth-Ratio Signatures")
     axC.legend(loc="upper center", frameon=True, framealpha=0.92, fontsize=7.8)
 
-    # --- Panel D: Gaia DR4 Flag Coverage & TESS 28-Star Ground-Truth Verdicts ---
+    # --- Panel D: Gaia DR4 Flag Coverage (Strict <5sigma exact harmonic aliases vs loose window) ---
     axD = fig.add_subplot(gs[1, 1])
-    categories = ["0.5× Alias\n(N=428)", "2× Alias\n(N=330)"]
-    # Breakdown of eb_freq_rv_flag:
-    # Flagged as alias (flag=2 or 3), Skipped SB2 (flag=-2), Missed/Misflagged SB1 (flag=0 or 1)
+    categories = ["0.5× Alias\n(Strict <5σ: 379)", "2× Alias\n(Strict <5σ: 302)"]
+    df_s = df[df["exact_5sigma"] == True] if "exact_5sigma" in df.columns else df
     c_flagged = [
-        len(df[(df["alias_class"] == "0.5x_alias") & (df["eb_freq_rv_flag"].isin([2, 3]))]),
-        len(df[(df["alias_class"] == "2x_alias") & (df["eb_freq_rv_flag"].isin([2, 3]))]),
+        len(df_s[(df_s["alias_class"] == "0.5x_alias") & (df_s["eb_freq_rv_flag"].isin([2, 3]))]),
+        len(df_s[(df_s["alias_class"] == "2x_alias") & (df_s["eb_freq_rv_flag"].isin([2, 3]))]),
     ]
     c_sb2_skip = [
-        len(df[(df["alias_class"] == "0.5x_alias") & (df["eb_freq_rv_flag"] == -2)]),
-        len(df[(df["alias_class"] == "2x_alias") & (df["eb_freq_rv_flag"] == -2)]),
+        len(df_s[(df_s["alias_class"] == "0.5x_alias") & (df_s["eb_freq_rv_flag"] == -2)]),
+        len(df_s[(df_s["alias_class"] == "2x_alias") & (df_s["eb_freq_rv_flag"] == -2)]),
     ]
     c_missed = [
-        len(df[(df["alias_class"] == "0.5x_alias") & (df["eb_freq_rv_flag"].isin([0, 1]))]),
-        len(df[(df["alias_class"] == "2x_alias") & (df["eb_freq_rv_flag"].isin([0, 1]))]),
+        len(df_s[(df_s["alias_class"] == "0.5x_alias") & (df_s["eb_freq_rv_flag"].isin([0, 1]))]),
+        len(df_s[(df_s["alias_class"] == "2x_alias") & (df_s["eb_freq_rv_flag"].isin([0, 1]))]),
     ]
     x = np.arange(2)
     bw = 0.45
-    axD.bar(x, c_flagged, bw, color="#4299e1", label="DR4 Flagged (flag=2 or 3, uncorrected)")
-    axD.bar(x, c_sb2_skip, bw, bottom=c_flagged, color="#ed8936", label="DR4 Skipped SB2 (flag=-2; N=121)")
+    axD.bar(x, c_flagged, bw, color="#4299e1", label=f"DR4 Already Flagged (flag=2,3; N={sum(c_flagged)})")
+    axD.bar(x, c_sb2_skip, bw, bottom=c_flagged, color="#ed8936", label=f"Unflagged SB2 Blind Spot (flag=-2; N={sum(c_sb2_skip)})")
     axD.bar(x, c_missed, bw, bottom=np.array(c_flagged) + np.array(c_sb2_skip), color="#e53e3e",
-            label="DR4 Unflagged/Consistent SB1 (flag=0,1; N=93)")
+            label=f"Other SB1 <5σ (flag=0,1; N={sum(c_missed)})")
     for i in range(2):
         tot = c_flagged[i] + c_sb2_skip[i] + c_missed[i]
-        axD.text(i, tot + 10, f"Total = {tot}\n(Unflagged: {c_sb2_skip[i]+c_missed[i]})",
+        axD.text(i, tot + 10, f"Exact <5σ = {tot}\n(SB2 blind spot: {c_sb2_skip[i]})",
                  ha="center", va="bottom", fontsize=8.2, fontweight="bold")
     axD.set_xticks(x)
-    axD.set_xticklabels(categories, fontsize=9)
-    axD.set_ylabel("Number of Harmonic-Alias Systems")
-    axD.set_ylim(0, 520)
-    axD.set_title("D. Gaia DR4 Internal Flag Blind Spots (214/758 Unflagged)")
-    axD.legend(loc="upper right", frameon=True, framealpha=0.92, fontsize=7.5)
+    axD.set_xticklabels(categories, fontsize=8.8)
+    axD.set_ylabel("Number of Exact (<5σ) Harmonic Aliases")
+    axD.set_ylim(0, 470)
+    axD.set_title("D. Gaia DR4 Flag Coverage & SB2 Blind Spot (N = 681 Exact <5σ)")
+    axD.legend(loc="upper right", frameon=True, framealpha=0.92, fontsize=7.3)
 
-    fig.suptitle("All-Sky Audit of Harmonic Period-Alias Contradictions in ESA Gaia DR4 (Released 2026-12-02)",
-                 fontsize=12.5, fontweight="bold", y=0.98)
+    fig.suptitle("Independent Audit of Harmonic Period Aliases & SB2 Blind Spots in ESA Gaia DR4 (2026-12-02)",
+                 fontsize=12.2, fontweight="bold", y=0.98)
     out_p = os.path.join(FIG_DIR, "fig1_gaia_dr4_alias_landscape.png")
     fig.savefig(out_p, bbox_inches="tight")
     plt.close(fig)
@@ -300,7 +299,7 @@ def make_fig3():
     axB.set_ylim(0.9955, 1.0018)
     axB.set_xlabel("Orbital Phase (Secondary Occultation Zoom)")
     axB.set_ylabel("Ellipsoidal-Detrended Flux")
-    axB.set_title(f"B. Unreported Secondary Eclipse ({m['secondary_depth_pct']:.3f}%, T_eff,2 ≈ {m['companion_teff_tess_planck_k']:.0f} K)")
+    axB.set_title(f"B. Unreported Secondary Eclipse ({m['secondary_depth_pct']:.3f}%, T_eff,2 ≈ {m['companion_teff_tess_planck_k']:.0f}±{m['companion_teff_tess_planck_err_k']:.0f} K)")
     axB.legend(loc="lower left", frameon=True, framealpha=0.92, fontsize=7.6)
 
     # --- Panel C: 5.13-yr Calibrated O-C Diagram ---

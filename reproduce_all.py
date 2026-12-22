@@ -1,10 +1,11 @@
 """
 End-to-end reproduction runner for:
-  "All-Sky Audit of Harmonic Period-Alias Contradictions in ESA Gaia DR4
-   Eclipsing Binaries, Verified with NASA TESS"
+  "Independent Audit of Unflagged SB2 Period-Alias Blind Spots and TESS
+   Verification in ESA Gaia DR4 Eclipsing Binaries, with a Deep-Dive on
+   TIC 407152808"
 
-Runs all pipeline stages sequentially using live ESA Gaia DR4 TAP and
-NASA MAST static TESS archives (reusing cached CSVs/NPZs when present).
+Runs all pipeline stages sequentially from live ESA Gaia DR4 TAP,
+NASA MAST static TESS archives, AAVSO VSX, ExoFOP-TESS, and Kostov+2025.
 """
 
 import subprocess
@@ -18,6 +19,7 @@ SCRIPTS = [
     ROOT / "scripts" / "02b_refine_tess_verdicts.py",
     ROOT / "scripts" / "03_tic407152808_deep_dive.py",
     ROOT / "scripts" / "04_generate_figures.py",
+    ROOT / "scripts" / "05_catalog_audit.py",
 ]
 
 

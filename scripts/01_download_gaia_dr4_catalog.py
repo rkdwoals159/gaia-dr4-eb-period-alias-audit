@@ -38,6 +38,8 @@ def query_tap_chunk(adql: str, label: str = "") -> pd.DataFrame:
             )
             if r.status_code == 200 and not r.text.lstrip().startswith("<"):
                 df = pd.read_csv(io.StringIO(r.text))
+                if len(df) >= 5000:
+                    raise RuntimeError(f"Chunk {label} hit MAXREC=5000 truncation limit! Split source_id range.")
                 print(f"  [{label}] OK: {len(df)} rows", flush=True)
                 return df
             if r.status_code in (503, 429, 502, 504, 408, 500):
@@ -121,10 +123,15 @@ def main():
         df.to_csv(csv_path, index=False)
         print(f"Saved {len(df)} rows to {csv_path}", flush=True)
 
-    # Classify period ratios
+    # Classify period ratios (loose 2-4% window + formal period-error z-score!)
     df["p_eb"] = 1.0 / df["eb_frequency"]
     df["p_nss"] = df["nss_period"]
     df["ratio"] = df["p_eb"] / df["p_nss"]
+    rel_f = df["eb_frequency_error"] / df["eb_frequency"]
+    rel_p = df["nss_period_error"] / df["nss_period"]
+    df["ratio_err"] = df["ratio"] * np.sqrt(rel_f**2 + rel_p**2)
+    df["z_05"] = np.abs(df["ratio"] - 0.5) / df["ratio_err"]
+    df["z_20"] = np.abs(df["ratio"] - 2.0) / df["ratio_err"]
 
     def classify(r):
         if abs(r - 1.0) < 0.02:
@@ -140,6 +147,10 @@ def main():
         return "other_mismatch"
 
     df["alias_class"] = df["ratio"].apply(classify)
+    df["z_alias"] = np.where(df["alias_class"] == "0.5x_alias", df["z_05"],
+                             np.where(df["alias_class"] == "2x_alias", df["z_20"], np.nan))
+    df["exact_3sigma"] = df["z_alias"] < 3.0
+    df["exact_5sigma"] = df["z_alias"] < 5.0
     df.to_csv(csv_path, index=False)
 
     print("\n=== SUMMARY BY ALIAS CLASS ===")

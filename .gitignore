@@ -1,6 +1,8 @@
-.venv/
 __pycache__/
 *.pyc
+.venv/
 _report_print.html
-.DS_Store
-Thumbs.db
+outputs/tess_lc_cache/
+outputs/tic407152808_7sec_lc.npz
+outputs/gaia_dr4_sb_eb_overlap_full.csv
+data/

@@ -75,19 +75,23 @@ def refine_one(row):
             best_sec_d, best_sec_snr, best_sec_phi = dd, ss, float(phi_test)
 
     # 3. Also check eccentric secondary at P_long in [0.12, 0.88] away from 0.5
-    #    IMPORTANT: exclude phi_l near 0.25 and 0.75 IF eclipses exist at BOTH 0.25 and 0.75
-    #    (which is actually a secondary eclipse at phi_s = 0.50 of P_short!).
+    #    IMPORTANT:
+    #    (a) Scale exclusion around phi_l=0.5 to 2.0 * eclipse duration so wide-eclipse wings
+    #        (e.g. TIC 374029043) are NEVER misidentified as a displaced eccentric secondary!
+    #    (b) Exclude phi_l near 0.25 and 0.75 if eclipses exist at BOTH 0.25 and 0.75
+    #        (which is actually a secondary eclipse at phi_s = 0.50 of P_short).
     d_q1, snr_q1, _ = local_dip_depth(phi_l, f, 0.25, hw_l)
     d_q3, snr_q3, _ = local_dip_depth(phi_l, f, 0.75, hw_l)
     is_pshort_sec_at_quarters = (
         np.isfinite(d_q1) and np.isfinite(d_q3) and snr_q1 > 10 and snr_q3 > 10
         and abs(d_q1 - d_q3) / max(d_q1, d_q3, 1e-6) < 0.15
     )
+    excl_half = max(0.035, 2.2 * dur_s / p_l)
     best_ecc_d, best_ecc_snr, best_ecc_phi = 0.0, 0.0, 0.5
     for phi_test in np.linspace(0.12, 0.88, 77):
-        if abs(phi_test - 0.5) < 0.03:
+        if abs(phi_test - 0.5) < excl_half:
             continue
-        if is_pshort_sec_at_quarters and (abs(phi_test - 0.25) < 0.03 or abs(phi_test - 0.75) < 0.03):
+        if is_pshort_sec_at_quarters and (abs(phi_test - 0.25) < excl_half or abs(phi_test - 0.75) < excl_half):
             continue
         dd, ss, nn = local_dip_depth(phi_l, f, phi_test, hw_l)
         if np.isfinite(dd) and ss > best_ecc_snr:
@@ -136,8 +140,19 @@ def refine_one(row):
 
 def main():
     df = pd.read_csv(IN_CSV)
+    alias_csv = os.path.join(AUDIT_DIR, "gaia_dr4_sb_eb_harmonic_aliases.csv")
+    if os.path.exists(alias_csv):
+        adf = pd.read_csv(alias_csv)
+        extra_cols = [c for c in ("z_alias", "exact_3sigma", "exact_5sigma", "nss_significance") if c in adf.columns]
+        if extra_cols:
+            df = df.drop(columns=[c for c in extra_cols if c in df.columns], errors="ignore")
+            df = df.merge(adf[["source_id"] + extra_cols], on="source_id", how="left")
+
     refs = [refine_one(r) for _, r in df.iterrows()]
     rdf = pd.concat([df.reset_index(drop=True), pd.DataFrame(refs)], axis=1)
+    if "exact_5sigma" in rdf.columns:
+        mask_nonharm = rdf["exact_5sigma"] == False
+        rdf.loc[mask_nonharm, "verdict_ref"] = "NON_HARMONIC_LOW_SIG_SB1"
     rdf.to_csv(OUT_CSV, index=False)
 
     pd.set_option("display.max_columns", 20)

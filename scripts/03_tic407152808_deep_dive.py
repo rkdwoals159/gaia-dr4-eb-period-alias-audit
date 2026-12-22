@@ -339,14 +339,43 @@ def main():
     sec_snr = d_sec_pct / max(d_sec_err, 1e-6)
 
     ecosw = float(0.5 * np.pi * (phi_sec - 0.5))
-    ecosw_err = float(0.5 * np.pi * phi_sec_err)
+    ecosw_stat_err = float(0.5 * np.pi * phi_sec_err)
+
+    # Estimate systematic uncertainty on e*cos(w) by varying harmonic detrending order (k=2 vs k=3)
+    # and secondary fit window (+-0.05 vs +-0.07)
+    X_ooe3 = np.column_stack([X_ooe, np.cos(6 * np.pi * phase[ooe]), np.sin(6 * np.pi * phase[ooe])])
+    coef3, _, _, _ = np.linalg.lstsq(X_ooe3, flux[ooe], rcond=None)
+    X_all3 = np.column_stack([X_all, np.cos(6 * np.pi * phase), np.sin(6 * np.pi * phase)])
+    f_det3 = flux / (X_all3 @ coef3)
+    ecosw_variants = [ecosw]
+    for f_var in (f_detrend, f_det3):
+        for w_var in (0.05, 0.07):
+            mv = np.abs(ph_hc - 0.5) < w_var
+            ppv, _ = optimize.curve_fit(
+                trap_phi, ph_hc[mv], f_var[m_hc][mv],
+                p0=[0.5, 1.0, 0.0033, 0.031, 0.008],
+                sigma=fe_hc[mv], absolute_sigma=False,
+                bounds=([0.48, 0.99, 0.0005, 0.01, 0.001], [0.52, 1.01, 0.02, 0.06, 0.03]),
+            )
+            ecosw_variants.append(float(0.5 * np.pi * (ppv[0] - 0.5)))
+    ecosw_sys_err = float(np.std(ecosw_variants))
+    ecosw_tot_err = float(np.hypot(ecosw_stat_err, max(ecosw_sys_err, 0.0005)))
+
     # Surface brightness ratio S2/S1 ~ d_sec / d_prim (for total occultation & small companion)
     sb_ratio = float(pp_s[2] / pp_p[2])
-    T1_star = 8315.0  # TIC v8.2 / Gaia primary Teff
-    T2_tess_planck = solve_companion_teff_tess(T1_star, sb_ratio)
-    T2_bol_naive = T1_star * (sb_ratio ** 0.25)
+    # Primary Teff from TIC v8.2 (Paegert+ 2021, IV/39/tic82): 7794.4 +- 220.1 K
+    # Also report sensitivity to Gaia DR3 GSP-Phot Teff (8315 K)
+    T1_tic = 7794.4
+    T1_tic_err = 220.1
+    T1_gsp = 8315.0
+    T2_tess_tic = solve_companion_teff_tess(T1_tic, sb_ratio)
+    T2_tess_tic_lo = solve_companion_teff_tess(T1_tic - T1_tic_err, sb_ratio)
+    T2_tess_tic_hi = solve_companion_teff_tess(T1_tic + T1_tic_err, sb_ratio)
+    T2_tess_tic_err = 0.5 * (T2_tess_tic_hi - T2_tess_tic_lo)
+    T2_tess_gsp = solve_companion_teff_tess(T1_gsp, sb_ratio)
+    T2_bol_naive = T1_tic * (sb_ratio ** 0.25)
 
-    # Odd vs even depth test on ellipsoidal-detrended 200s data
+    # Odd vs even depth test on ellipsoidal-detrended 200s data (in-eclipse bottom median |phi|<0.015)
     E_hc = np.round((time[m_hc] - T0_all) / P_all).astype(int)
     in_p_hc = np.abs(ph_hc) < 0.015
     f_even = f_hc[in_p_hc & (E_hc % 2 == 0)]
@@ -358,12 +387,13 @@ def main():
 
     print("\n=== 3. SECONDARY ECLIPSE, ELLIPSOIDAL & TESS-BAND PLANCK T_eff,2 ===")
     print(f"  Ellipsoidal modulation (peak-to-trough): {ellip_p2p_pct:.3f}% (cos2 = {ellip_cos2_pct:.3f}%)")
-    print(f"  Primary depth (ellip-detrended 200s):    {d_prim_pct:.3f} +- {d_prim_err:.3f}% | T14 = {t14_prim_hr:.2f} hr")
-    print(f"  Secondary depth (ellip-detrended 200s):  {d_sec_pct:.3f} +- {d_sec_err:.3f}% (SNR={sec_snr:.1f}) | T14 = {t14_sec_hr:.2f} hr")
-    print(f"  Secondary phase phi_sec = {phi_sec:.5f} +- {phi_sec_err:.5f} -> e*cos(w) = {ecosw:+.5f} +- {ecosw_err:.5f}")
+    print(f"  Primary depth (trapezoid fit, 200s):     {d_prim_pct:.3f} +- {d_prim_err:.3f}% | T14 = {t14_prim_hr:.2f} hr")
+    print(f"  Secondary depth (trapezoid fit, 200s):   {d_sec_pct:.3f} +- {d_sec_err:.3f}% (SNR={sec_snr:.1f}) | T14 = {t14_sec_hr:.2f} hr")
+    print(f"  Secondary phase phi_sec = {phi_sec:.5f} +- {phi_sec_err:.5f}")
+    print(f"  e*cos(w) = {ecosw:+.5f} +- {ecosw_stat_err:.5f} (stat) +- {ecosw_sys_err:.5f} (sys) [tot +- {ecosw_tot_err:.5f}]")
     print(f"  Surface brightness ratio S2/S1 = {sb_ratio:.4f}")
-    print(f"  Companion Teff (TESS-bandpass Planck):   {T2_tess_planck:.0f} K (vs naive bolometric T^4: {T2_bol_naive:.0f} K)")
-    print(f"  Odd-even primary depth (200s detrended): even={d_even_pct:.3f}%, odd={d_odd_pct:.3f}%, |diff|={oe_diff_pct:.3f}% (p={p_oe_hc:.2e})")
+    print(f"  Companion Teff (TIC v8.2 T1=7794+-220 K, TESS Planck): {T2_tess_tic:.0f} +- {T2_tess_tic_err:.0f} K (Gaia GSP T1=8315 K -> {T2_tess_gsp:.0f} K; naive T^4 -> {T2_bol_naive:.0f} K)")
+    print(f"  Odd-even bottom median (|phi|<0.015, 200s): even={d_even_pct:.3f}%, odd={d_odd_pct:.3f}%, |diff|={oe_diff_pct:.3f}% (uncorr Welch p={p_oe_hc:.2e})")
 
     # Save complete upgraded metrics JSON
     metrics = {
@@ -410,10 +440,15 @@ def main():
         "secondary_phase": phi_sec,
         "secondary_phase_err": phi_sec_err,
         "e_cos_w": ecosw,
-        "e_cos_w_err": ecosw_err,
+        "e_cos_w_stat_err": ecosw_stat_err,
+        "e_cos_w_sys_err": ecosw_sys_err,
+        "e_cos_w_tot_err": ecosw_tot_err,
         "surface_brightness_ratio": sb_ratio,
-        "primary_teff_k": T1_star,
-        "companion_teff_tess_planck_k": T2_tess_planck,
+        "primary_teff_tic_v82_k": T1_tic,
+        "primary_teff_tic_v82_err_k": T1_tic_err,
+        "companion_teff_tess_planck_k": T2_tess_tic,
+        "companion_teff_tess_planck_err_k": T2_tess_tic_err,
+        "companion_teff_gsp8315_sensitivity_k": T2_tess_gsp,
         "companion_teff_bolometric_naive_k": T2_bol_naive,
         "odd_even_even_pct": d_even_pct,
         "odd_even_odd_pct": d_odd_pct,

@@ -1,0 +1,28 @@
+{
+  "tic": 407152808,
+  "gaia_source_id": 530875416833052800,
+  "ra": 6.018705,
+  "dec": 69.76008,
+  "gaia_dr3": {
+    "phot_variable_flag": "NOT_AVAILABLE",
+    "non_single_star": 0,
+    "vari_eclipsing_binary_hits": 0,
+    "nss_two_body_orbit_hits": 0
+  },
+  "gaia_dr4": {
+    "phot_variable_flag": "VARIABLE",
+    "vari_eb_period_d": 7.68397,
+    "vari_eb_freq_rv_flag": 3,
+    "nss_solution_type": "SB1",
+    "nss_period_d": 3.841995242941622,
+    "nss_period_err_d": 4.9869366e-05,
+    "nss_k1_kms": 37.90078395799572,
+    "nss_ecc": 0.018267365491587
+  },
+  "aavso_vsx_60arcsec_hits": 0,
+  "exofop_tess": {
+    "toi_hits": 0,
+    "ctoi_hits": 0
+  },
+  "kostov2025_tess_ebs_hits": 0
+}
