@@ -41,6 +41,21 @@
     "table3_new_eb_hits": 0,
     "table4_known_eb_hits": 0,
     "table2_unvetted_hits": 0,
+    "cone_radius_arcsec": 120,
+    "table3_cone_neighbors": [],
+    "table4_cone_neighbors": [],
+    "table2_cone_neighbors": [
+      {
+        "tic": 407152789,
+        "sep_arcsec": 46.06,
+        "tmag": 14.73
+      },
+      {
+        "tic": 407152799,
+        "sep_arcsec": 59.95,
+        "tmag": 14.73
+      }
+    ],
     "positive_control_tic8636_hits": 1
   },
   "prsa2022_tess_ebs": {

@@ -27,7 +27,7 @@ Gaia DR4(`2026-12-02`)는 이미 `gaiadr4.vari_eclipsing_binary`에 `frequency_r
 2. **TESS 독립 검증 및 `SB1` 궤도 오류 1건 입증:** 미탐지 `SB2` 6건을 포함한 19개 정확 별칭 천체의 실제 주기를 TESS로 확정하고, `flag = 3`인 **`TIC 266140785`**에서 오히려 Gaia DR4 `SB1` 주기가 $0.5\times$ 별칭 오류임을 입증.
 3. **`TIC 407152808` 7섹터 정밀 특성 규명:** Gaia DR4 2배 별칭 교정, `SB1` 대비 $141$배 정밀한 궤도력, 미보고 2차 식·타원체 변광 검출.
 
-*(참고: `frequency_rv_consistency_flag`의 각 정수값(`-2, 0, 1, 2, 3`)에 대한 공식 정의는 TAP 스키마 설명에 개별 명시되어 있지 않으며, 본문의 해석은 `solution_type` 및 $P_{\mathrm{EB}}/P_{\mathrm{SB}}$ 교차 집계에 기반한 경험적 분류이다.)*
+*(참고: 공개 스키마 메타데이터—예: [gaia.aip.de `vari_eclipsing_binary`](https://gaia.aip.de/metadata/gaiadr4/vari_eclipsing_binary/)—에는 `frequency_rv_consistency_flag`가 "Flag if the frequency field is consistent with the dominant frequency found in radial velocity"로만 기재되어 있고 정수값(`-2, 0, 1, 2, 3`)별 공식 정의는 개별 명시되어 있지 않다. 따라서 `SB2`의 `-2`가 누락인지 설계상 대조 제외인지는 메타데이터만으로 단정할 수 없으며, 본문의 분류는 `solution_type` 및 $P_{\mathrm{EB}}/P_{\mathrm{SB}}$ 교차 집계에 기반한 경험적 해석이다.)*
 
 ---
 
@@ -72,7 +72,7 @@ Gaia DR4(`2026-12-02`)는 이미 `gaiadr4.vari_eclipsing_binary`에 `frequency_r
 
 ## 4. 대표 심층 분석: `TIC 407152808` (`Gaia DR4 530875416833052800`)
 
-실시간 다중 카탈로그 감사(`scripts/05_catalog_audit.py`, HTTP/XML 엄격 검증 및 양성 대조군 포함) 결과 `TIC 407152808`($G = 10.34$)은 Gaia DR3(`NOT_AVAILABLE`, `non_single_star = 0`, `teff_gspphot = null`), Kostov+2025 *TESS Ten Thousand Catalog*(VizieR `J/ApJS/279/50` `table2·3·4` 정확 매칭 0건; 대조군 `TIC 8636` = 1건), Prša+2022 TESS-EBs(`hlsp_tess-ebs` S1–26, 4,584행: 0건), 실시간 AAVSO VSX(`vsx.aavso.org` VOTable 60″ 반경 0건; 대조군 Algol = 1건), ExoFOP-TESS(0건)에 미등재되어 있으며, Gaia DR4에 `vari_eclipsing_binary`($7.683970\text{일}$, `flag = 3`) 및 `nss_two_body_orbit` `SB1`($3.841995 \pm 0.000050\text{일}$, $K_1 = 37.90 \pm 0.39\text{ km/s}$, $e = 0.018 \pm 0.011$; `nss_masses`: $M_1 = 2.17\,M_\odot$, $M_2 \ge 0.535\,M_\odot$)로 등재되어 있다.
+실시간 다중 카탈로그 감사(`scripts/05_catalog_audit.py`, HTTP/XML 엄격 검증 및 양성 대조군 포함) 결과 `TIC 407152808`($G = 10.34$)은 Gaia DR3(`NOT_AVAILABLE`, `non_single_star = 0`, `teff_gspphot = null`), Kostov+2025 *TESS Ten Thousand Catalog*(VizieR `J/ApJS/279/50`: 검증·확정 목록 `table3`[7,936행]·`table4`[2,065행]는 TIC 일치 및 120″ 반경 모두 0건; 대조군 `TIC 8636` = 1건. 미검증 후보 목록 `table2`[872,720행]는 대상 별 TIC 일치 0건이나 120″ 이내에 어두운 이웃 2개—`TIC 407152789` 46.1″, `TIC 407152799` 60.0″, 모두 $T=14.73$—가 등재됨. TESS 2–3픽셀 거리라 밝은 대상 별의 식 신호가 섞였을 가능성이 있으나 `table2`에는 주기가 없어 동일 신호 여부는 미확인), Prša+2022 TESS-EBs(`hlsp_tess-ebs` S1–26, 4,584행: 0건), 실시간 AAVSO VSX(`vsx.aavso.org` VOTable 60″ 반경 0건; 대조군 Algol = 1건), ExoFOP-TESS(0건)에 미등재되어 있으며, Gaia DR4에 `vari_eclipsing_binary`($7.683970\text{일}$, `flag = 3`) 및 `nss_two_body_orbit` `SB1`($3.841995 \pm 0.000050\text{일}$, $K_1 = 37.90 \pm 0.39\text{ km/s}$, $e = 0.018 \pm 0.011$; `nss_masses`: $M_1 = 2.17\,M_\odot$, $M_2 \ge 0.535\,M_\odot$)로 등재되어 있다.
 
 7개 TESS-SPOC 섹터(`S18, 24, 52, 58, 78, 85, 86`; 41,715점, 5.13년, `scripts/03_tic407152808_deep_dive.py`) 분석 결과:
 

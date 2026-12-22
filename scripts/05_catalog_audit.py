@@ -189,18 +189,39 @@ def main():
     }
 
     # 5. Kostov et al. (2025) TESS Ten Thousand Catalog (VizieR J/ApJS/279/50)
-    print("[5/6] Checking Kostov et al. (2025) J/ApJS/279/50 via VizieR...", flush=True)
+    print("[5/6] Checking Kostov et al. (2025) J/ApJS/279/50 via VizieR (TIC + 120\" cone)...", flush=True)
     k_ctrl = vizier_query({"-source": "J/ApJS/279/50/table3", "TIC": "8636"})
     if len(k_ctrl) < 1:
         raise RuntimeError("Kostov+2025 VizieR positive control (TIC 8636) returned 0 hits.")
     k_t3 = vizier_query({"-source": "J/ApJS/279/50/table3", "TIC": str(TIC_ID)})
     k_t4 = vizier_query({"-source": "J/ApJS/279/50/table4", "TIC": str(TIC_ID)})
     k_t2 = vizier_query({"-source": "J/ApJS/279/50/table2", "TIC": str(TIC_ID)})
+    cone_params = {"-c": f"{RA:.6f} {DEC:+.6f}", "-c.rs": "120", "-out": "TIC,_r,Tmag"}
+    k_t3_cone = vizier_query({"-source": "J/ApJS/279/50/table3", **cone_params})
+    k_t4_cone = vizier_query({"-source": "J/ApJS/279/50/table4", **cone_params})
+    k_t2_cone = vizier_query({"-source": "J/ApJS/279/50/table2", **cone_params})
+
+    def _cone_rows(df):
+        rows = []
+        if len(df):
+            for _, row in df.iterrows():
+                entry = {"tic": int(row["TIC"])}
+                if "_r" in df.columns and pd.notna(row["_r"]):
+                    entry["sep_arcsec"] = round(float(row["_r"]), 2)
+                if "Tmag" in df.columns and pd.notna(row["Tmag"]):
+                    entry["tmag"] = float(row["Tmag"])
+                rows.append(entry)
+        return rows
+
     audit["kostov2025_ten_thousand"] = {
         "vizier_id": "J/ApJS/279/50",
         "table3_new_eb_hits": len(k_t3),
         "table4_known_eb_hits": len(k_t4),
         "table2_unvetted_hits": len(k_t2),
+        "cone_radius_arcsec": 120,
+        "table3_cone_neighbors": _cone_rows(k_t3_cone),
+        "table4_cone_neighbors": _cone_rows(k_t4_cone),
+        "table2_cone_neighbors": _cone_rows(k_t2_cone),
         "positive_control_tic8636_hits": len(k_ctrl),
     }
 
