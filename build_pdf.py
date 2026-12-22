@@ -8,9 +8,9 @@ import subprocess
 from pathlib import Path
 
 BASE = Path(__file__).parent
-MD_PATH = BASE / "REPORT_TIC407152808.md"
+MD_PATH = BASE / "README.ko.md"
 HTML_PATH = BASE / "_report_print.html"
-PDF_PATH = BASE / "REPORT_TIC407152808.pdf"
+PDF_PATH = BASE / "REPORT_GAIA_DR4_ALIAS_AUDIT_KO.pdf"
 
 
 def clean_math_body(s: str) -> str:

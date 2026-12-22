@@ -1,0 +1,19 @@
+{
+  "total_sb_eb_overlap": 7896,
+  "counts": {
+    "1x_match": 4888,
+    "other_mismatch": 2158,
+    "0.5x_alias": 428,
+    "2x_alias": 330,
+    "0.33x_alias": 58,
+    "3x_alias": 34
+  },
+  "fractions_pct": {
+    "1x_match": 61.905,
+    "other_mismatch": 27.33,
+    "0.5x_alias": 5.42,
+    "2x_alias": 4.179,
+    "0.33x_alias": 0.735,
+    "3x_alias": 0.431
+  }
+}
