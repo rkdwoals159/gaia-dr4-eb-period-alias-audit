@@ -15,7 +15,7 @@
 
 ## 초록 (Abstract)
 
-2026년 12월 2일 공개된 유럽우주국(ESA) **Gaia DR4**는 전천 측광 식쌍성 테이블(`gaiadr4.vari_eclipsing_binary`)과 독립 분광 이체 궤도 해(`gaiadr4.nss_two_body_orbit`, `SB1`/`SB2`)를 함께 제공한다. 두 테이블의 분광쌍성 교집합 전체($N = 7,896$)에서 $4,888$개($61.90\%$)는 $2\%$ 이내로 일치하며, $758$개($9.60\%$)가 $0.5\times$($428$개) 또는 $2\times$($330$개)의 $2\text{–}4\%$ 허용 구간에 놓인다. 여기에 주기 오차 기반 엄격 기준($|P_{\mathrm{EB}}/P_{\mathrm{SB}} - k| < 5\sigma_r$, $k \in \{0.5, 2.0\}$)을 적용하면 **$681$개의 통계적으로 정확한 고조파 별칭**($0.5\times$ $379$개, $2\times$ $302$개; $3\sigma_r$ 이내 $653$개)이 분리된다. Gaia DR4 내부 플래그(`frequency_rv_consistency_flag`)가 `SB1` 별칭 중 **$529$개**(`flag = 2, 3`, 느슨한 구간 $544$개)를 이미 표시(단, `vari_eclipsing_binary` 주기는 미교정)하고 있는 반면, 본 독립 점검은 **`SB2` 구간에서 대규모 미탐지 사각지대**를 정량화하였다: **`SB2` 정확한 고조파 별칭 $112$개**(느슨한 구간 $121$개; $0.5\times$ $103$개, $2\times$ $9$개; SB 궤도 유의도 중앙값 $104.0$, 배수 이탈 중앙값 $0.87\sigma$)가 일괄 `flag = -2`로 남아 일치성 검사가 적용되지 않았음을 확인하였다. 반면 느슨한 구간 내 `flag = 0, 1` 천체($93$개)의 다수($53/93$)는 저유의도 비고조파 `SB1` 궤도(이탈 중앙값 $33\text{–}118\sigma$)였다. 또한 TESS 섹터 80–86 및 109에 포함된 밝은 편의 표본 $28$개($G = 9.50\text{–}12.83$, $P_{\max} < 13\text{일}$)를 국소 숄더 기준선 보정 TESS 광도곡선으로 검증한 결과, 정확한($<5\sigma_r$) 별칭 $26$개 중 $0.5\times$ 판별 가능 표본 $12/12$($100\%$, Clopper–Pearson 95% 신뢰구간 $[73.5\%, 100.0\%]$, 미탐지 `SB2` 6건 포함)은 `vari_eclipsing_binary`의 절반 주기 오류로, $2\times$ 표본 $6/7$($85.7\%$, 95% CI $[42.1\%, 99.6\%]$)은 `vari_eclipsing_binary`의 2배 오류로 확인되었다. 특히 **`TIC 266140785`(`SB1`, `flag = 3`; $1/7 = 14.3\%$, 95% CI $[0.4\%, 57.9\%]$)**에서는 $P_{\mathrm{EB}} = 4.2475\text{일}$에서 $23.5\%$의 교대 깊이 비대칭($p = 3.3 \times 10^{-47}$)이 검출되어, **Gaia DR4 `nss_two_body_orbit`의 `SB1` 궤도 자체가 $0.5\times$ 별칭 오류**임을 입증하였다. 마지막으로 $2\times$ 별칭 대표 천체 **`TIC 407152808` (`Gaia DR4 530875416833052800`)**의 7개 TESS 섹터(5.13년) 정밀 분석을 통해 $P_{\mathrm{TESS}} = 3.8419607 \pm 0.0000004\text{일}$(Gaia DR4 `SB1`과 $0.69\sigma$ 일치, $141$배 정밀; 무누수 2년 블라인드 예측 RMS $= 0.68\text{분}$), Gaia DR4 미보고 $0.269 \pm 0.006\%$($\mathrm{SNR} = 48.1$) 완전 2차 식(TIC v8.2 주성 온도 $T_{\mathrm{eff},1} = 7,794 \pm 220\text{ K}$ 기반 TESS 대역 플랑크 적분 동반성 온도 $T_{\mathrm{eff},2} = 3,548 \pm 53\text{ K}$) 및 $0.327\%$ 타원체 변광을 규명하였다.
+2026년 12월 2일 공개된 유럽우주국(ESA) **Gaia DR4**는 전천 측광 식쌍성 테이블(`gaiadr4.vari_eclipsing_binary`)과 독립 분광 이체 궤도 해(`gaiadr4.nss_two_body_orbit`, `SB1`/`SB2`)를 함께 제공한다. 두 테이블의 분광쌍성 교집합 전체($N = 7,896$)에서 $4,888$개($61.90\%$)는 $2\%$ 이내로 일치하며, $758$개($9.60\%$)가 $0.5\times$($428$개) 또는 $2\times$($330$개)의 $2\text{–}4\%$ 허용 구간에 놓인다. 여기에 주기 오차 기반 엄격 기준($|P_{\mathrm{EB}}/P_{\mathrm{SB}} - k| < 5\sigma_r$, $k \in \{0.5, 2.0\}$)을 적용하면 **$681$개의 통계적으로 정확한 고조파 별칭**($0.5\times$ $379$개, $2\times$ $302$개; $3\sigma_r$ 이내 $653$개)이 분리된다. Gaia DR4 내부 플래그(`frequency_rv_consistency_flag`)가 `SB1` 별칭 중 **$529$개**(`flag = 2, 3`, 느슨한 구간 $544$개)를 이미 표시(단, `vari_eclipsing_binary` 주기는 미교정)하고 있는 반면, 본 독립 점검은 **`SB2` 구간에서 대규모 미탐지 사각지대**를 정량화하였다: **`SB2` 정확한 고조파 별칭 $112$개**(느슨한 구간 $121$개; $0.5\times$ $103$개, $2\times$ $9$개; SB 궤도 유의도 중앙값 $104.0$, 배수 이탈 중앙값 $0.87\sigma$)가 일괄 `flag = -2`로 남아 일치성 검사가 적용되지 않았음을 확인하였다. 반면 느슨한 구간 내 `flag = 0, 1` 천체($93$개)의 다수($53/93$)는 저유의도 비고조파 `SB1` 궤도(이탈 중앙값 $33\text{–}118\sigma$)였다. 또한 TESS 섹터 80–86 및 109에 포함된 밝은 편의 표본 $28$개($G = 9.50\text{–}12.83$, $P_{\max} < 13\text{일}$)를 국소 숄더 기준선 보정 TESS 광도곡선으로 검증한 결과, 정확한($<5\sigma_r$) 별칭 $26$개 중 $0.5\times$ 판별 가능 표본 $12/12$($100\%$, Clopper–Pearson 95% 신뢰구간 $[73.5\%, 100.0\%]$, 미탐지 `SB2` 6건 포함)은 `vari_eclipsing_binary`의 절반 주기 오류로, $2\times$ 표본 $6/7$($85.7\%$, 95% CI $[42.1\%, 99.6\%]$)은 `vari_eclipsing_binary`의 2배 오류로 확인되었다. 특히 **`TIC 266140785`(`SB1`, `flag = 3`; $1/7 = 14.3\%$, 95% CI $[0.4\%, 57.9\%]$)**에서는 $P_{\mathrm{EB}} = 4.2475\text{일}$에서 $23.5\%$의 교대 깊이 비대칭(상관 무시 Welch $p = 3.3 \times 10^{-47}$, 3장 주의 참고)이 검출되어, **Gaia DR4 `nss_two_body_orbit`의 `SB1` 궤도 자체가 $0.5\times$ 별칭 오류**임을 입증하였다. 마지막으로 $2\times$ 별칭 대표 천체 **`TIC 407152808` (`Gaia DR4 530875416833052800`)**의 7개 TESS 섹터(5.13년) 정밀 분석을 통해 $P_{\mathrm{TESS}} = 3.8419607 \pm 0.0000004\text{일}$(Gaia DR4 `SB1`과 $0.69\sigma$ 일치, $141$배 정밀; 무누수 2년 블라인드 예측 RMS $= 0.68\text{분}$), Gaia DR4 미보고 $0.269 \pm 0.006\%$($\mathrm{SNR} = 48.1$) 완전 2차 식(TIC v8.2 주성 온도 $T_{\mathrm{eff},1} = 7,794 \pm 220\text{ K}$ 및 깊이 비 오차 전파 TESS 대역 플랑크 적분 동반성 온도 $T_{\mathrm{eff},2} = 3,548 \pm 55\text{ K}$; 흑체/M형 왜성 모델 계통 오차 별도) 및 $0.327\%$ 타원체 변광을 규명하였다.
 
 ---
 
@@ -40,7 +40,7 @@ Gaia DR4(`2026-12-02`)는 이미 `gaiadr4.vari_eclipsing_binary`에 `frequency_r
 | **`2`** | 256 | 248 | 236 | $0.72\sigma$ | 29.4 | Gaia DR4 기표시 ($0.5\times$, `SB1`, 주기 미교정) |
 | **`3`** | 288 | 281 | 271 | $0.72\sigma$ | 24.4 | Gaia DR4 기표시 ($2\times$, `SB1`, 주기 미교정) |
 | **`-2` (`SB2`)** | **121** | **112** | **106** | **$0.87\sigma$** | **104.0** | **미탐지 `SB2` 사각지대** ($5\sigma$ 이내 $0.5\times$ 103건, $2\times$ 9건) |
-| **`0`** | 87 | 39 | 39 | $33.1\sigma$ | 13.0 | 다수가 저유의도 비고조파 `SB1` 궤도 |
+| **`0`** | 87 | 39 | 39 | $33.1\sigma$ | 13.0 | 다수가 저유의도 비고조파 `SB1` 궤도 (잔여 39개: 전원 `SB1`, 유의도 중앙값 $11.31$, $\sigma_r$ 중앙값 $0.00010$ 대 플래그 2/3의 $0.00006$) |
 | **`1`** | 6 | 1 | 1 | $118.5\sigma$ | 9.8 | 다수가 저유의도 비고조파 `SB1` 궤도 |
 | **합계** | **758** | **681** | **653** | — | — | — |
 
@@ -65,14 +65,14 @@ Gaia DR4(`2026-12-02`)는 이미 `gaiadr4.vari_eclipsing_binary`에 `frequency_r
 ![NASA TESS 독립 검증 갤러리](outputs/figures/fig2_tess_alias_verification_gallery.png)
 *그림 2: NASA TESS 위상 접합 독립 검증 대표 사례 6건. 우상단 `TIC 266140785`(적색)는 `flag=3`인 Gaia DR4 `SB1` 궤도 자체가 0.5배 별칭 오류임을 입증한 사례이며, 하단 중앙·우측은 미탐지(`flag=-2`) `SB2` 0.5배 별칭 검증 사례이다.*
 
-* **`TIC 266140785` (확인된 `SB1` $0.5\times$ 별칭):** `SB1`, `flag = 3`, $P_{\mathrm{EB}} = 4.2475\text{일}$, $P_{\mathrm{SB}} = 2.1241\text{일}$($z = 1.89\sigma$). TESS에서 $10.53\%$ 대 $13.77\%$($23.5\%$ 상대 차, $p = 3.3 \times 10^{-47}$)의 일관된 교대 깊이 비대칭이 확인되어 `vari_eclipsing_binary` 주기가 참이고 `SB1` 주기가 절반 별칭임이 확정된다.
+* **`TIC 266140785` (확인된 `SB1` $0.5\times$ 별칭):** `SB1`, `flag = 3`, $P_{\mathrm{EB}} = 4.2475\text{일}$, $P_{\mathrm{SB}} = 2.1241\text{일}$($z = 1.89\sigma$). TESS에서 $10.53\%$ 대 $13.77\%$($23.5\%$ 상대 차; 시계열 상관을 무시한 Welch $p = 3.3 \times 10^{-47}$는 유의도를 과대평가하나, 다중 섹터·식에서 깊이 비대칭이 일관되게 확인됨)의 교대 깊이 비대칭이 확인되어 `vari_eclipsing_binary` 주기가 참이고 `SB1` 주기가 절반 별칭임이 확정된다.
 * **`TIC 374029043` (저유의도 비고조파 `SB1`, 별칭 제외):** `flag = 1`, `significance = 5.4`, $e = 0.72$, 정확한 $2\times$에서 $36.6\sigma$ 이탈해 $<5\sigma_r$ 기준에서 자동 제외된다. TESS에서 V자형 대 평탄 바닥의 식 모양 차이로 실제 주기 $4.607\text{일}$이 지지된다.
 
 ---
 
 ## 4. 대표 심층 분석: `TIC 407152808` (`Gaia DR4 530875416833052800`)
 
-실시간 다중 카탈로그 감사(`scripts/05_catalog_audit.py`) 결과 `TIC 407152808`($G = 10.34$)은 Gaia DR3(`NOT_AVAILABLE`, `non_single_star = 0`), Kostov+2025(0건), 실시간 AAVSO VSX(60″ 반경 0건), ExoFOP-TESS(0건)에 미등재되어 있으며, Gaia DR4에 `vari_eclipsing_binary`($7.683970\text{일}$, `flag = 3`) 및 `nss_two_body_orbit` `SB1`($3.841995 \pm 0.000050\text{일}$, $K_1 = 37.90 \pm 0.39\text{ km/s}$, $e = 0.018 \pm 0.011$; `nss_masses`: $M_1 = 2.17\,M_\odot$, $M_2 \ge 0.535\,M_\odot$)로 등재되어 있다.
+실시간 다중 카탈로그 감사(`scripts/05_catalog_audit.py`, HTTP/XML 엄격 검증 및 양성 대조군 포함) 결과 `TIC 407152808`($G = 10.34$)은 Gaia DR3(`NOT_AVAILABLE`, `non_single_star = 0`, `teff_gspphot = null`), Kostov+2025 *TESS Ten Thousand Catalog*(VizieR `J/ApJS/279/50` `table2·3·4` 정확 매칭 0건; 대조군 `TIC 8636` = 1건), Prša+2022 TESS-EBs(`hlsp_tess-ebs` S1–26, 4,584행: 0건), 실시간 AAVSO VSX(`vsx.aavso.org` VOTable 60″ 반경 0건; 대조군 Algol = 1건), ExoFOP-TESS(0건)에 미등재되어 있으며, Gaia DR4에 `vari_eclipsing_binary`($7.683970\text{일}$, `flag = 3`) 및 `nss_two_body_orbit` `SB1`($3.841995 \pm 0.000050\text{일}$, $K_1 = 37.90 \pm 0.39\text{ km/s}$, $e = 0.018 \pm 0.011$; `nss_masses`: $M_1 = 2.17\,M_\odot$, $M_2 \ge 0.535\,M_\odot$)로 등재되어 있다.
 
 7개 TESS-SPOC 섹터(`S18, 24, 52, 58, 78, 85, 86`; 41,715점, 5.13년, `scripts/03_tic407152808_deep_dive.py`) 분석 결과:
 
@@ -84,9 +84,9 @@ Gaia DR4(`2026-12-02`)는 이미 `gaiadr4.vari_eclipsing_binary`에 `frequency_r
 | **무누수 블라인드 예측** | **RMS $= 0.68\text{분}$, 최대 $1.14\text{분}$** | — | 2019–2022(`S18–58`, 25회) 학습 $\to$ 2024–2025(`S78–86`, 16회) 예측 |
 | **1차 식 깊이 (200초)** | 사다리꼴 피팅: $4.988 \pm 0.010\%$ ($T_{14}=5.83\text{h}$); 바닥 중앙값($|\phi|<0.015$): $5.11\text{–}5.13\%$ | $2P$로 오접합 | 타원체 조화 성분 제거 후 산출 |
 | **2차 식 (완전 엄폐)** | **$0.269 \pm 0.006\%$ ($\mathrm{SNR}=48.1$), $T_{14}=5.85\text{h}$** | **Gaia DR4 미검출** | 평탄 바닥 완전 엄폐; $T_{14,\mathrm{sec}}/T_{14,\mathrm{prim}} = 1.003$ |
-| **2차 식 위상 / $e\cos\omega$** | $\phi_{\mathrm{sec}} = 0.50104 \pm 0.00023$; $e\cos\omega = +0.00163 \pm 0.00036\text{ (통계)} \pm 0.0005\text{ (계통 하한)}$ | $e = 0.018 \pm 0.011$ (`SB1`) | 계통 오차 포함 약 $2.6\sigma$; 근원궤도/미세 이심률과 정합 |
+| **2차 식 위상 / $e\cos\omega$** | $\phi_{\mathrm{sec}} = 0.50104 \pm 0.00023$; $e\cos\omega = +0.00163 \pm 0.00036\text{ (통계)} \pm 0.00006\text{ (피팅 변형)}$ [보수 하한 $\pm 0.0005$ 적용 시 $\pm 0.00062$] | $e = 0.018 \pm 0.011$ (`SB1`) | $0.0005$ 하한은 $\Delta\phi \approx 0.00032$($\sim 1.8\text{분}$, 최대 블라인드 O–C $1.14\text{분}$과 동급)의 위상·흑점 완충치(약 $2.6\sigma$) |
 | **타원체 변광** | **$0.327\%$ (peak-to-trough)** | **Gaia DR4 미검출** | $P/2$ 조화 성분으로 공전 주파수 고정 |
-| **동반성 온도 $T_{\mathrm{eff},2}$** | **$3,548 \pm 53\text{ K}$** (TIC v8.2 $T_{\mathrm{eff},1} = 7,794 \pm 220\text{ K}$ 기준 TESS 플랑크 적분) | $M_2 \ge 0.535\,M_\odot$ | 초기 M형 적색왜성 (Gaia DR3 GSP-Phot $8,315\text{ K}$ 적용 시 $3,669\text{ K}$) |
+| **동반성 온도 $T_{\mathrm{eff},2}$** | **$3,548 \pm 55\text{ K}$** ($T_{\mathrm{eff},1}$ 오차 $\pm 53\text{ K}$·깊이 비 오차 $\pm 15\text{ K}$ 합성; 흑체/M형 왜성 모델 계통 오차 별도) | $M_2 \ge 0.535\,M_\odot$ | 초기 M형 적색왜성 (Gaia DR4 GSP-Phot $7,833\text{ K}$ 적용 시 $3,557\text{ K}$; Gaia DR3 GSP-Phot는 결측) |
 
 *(홀짝 깊이 잔차 참고: 200초 바닥 중앙값 차이는 $0.020\%$($5.126\%$ 대 $5.106\%$)이며, 시계열 상관을 무시한 Welch $p = 2.5 \times 10^{-11}$은 유의도를 과대평가한다. $200\text{ ppm}$ 수준의 미세 차이는 섹터 간 기준선/혼잡도 또는 흑점 계통 오차로 해석된다.)*
 
@@ -97,7 +97,7 @@ Gaia DR4(`2026-12-02`)는 이미 `gaiadr4.vari_eclipsing_binary`에 `frequency_r
 
 ## 5. 단독 완전 재현 실행 방법 (Standalone Reproducibility)
 
-저장소를 새로 복제한 뒤 추가 파일 없이 아래 명령만으로 Gaia DR4 TAP 조회, 28개 TESS 표본 검증(`outputs/tess_benchmark_urls.csv` 내장), `TIC 407152808` 심층 분석, 그림 3종 생성, 5대 카탈로그 실시간 감사가 모두 단독 재현됩니다:
+저장소를 새로 복제한 뒤 추가 파일 없이 아래 명령만으로 Gaia DR4 TAP 조회, 미리 선정된 28개 TESS 벤치마크 검증(`outputs/tess_benchmark_urls.csv` 내장; 758개 중 28개 초기 선별 과정은 제외), `TIC 407152808` 심층 분석, 그림 3종 생성, 6종 카탈로그 실시간 감사가 모두 단독 재현됩니다:
 
 ```bash
 pip install -r requirements.txt
@@ -109,4 +109,4 @@ python reproduce_all.py
 * `scripts/02b_refine_tess_verdicts.py` — 국소 숄더 보정, 지속시간 비례 날개 제외, $<5\sigma_r$ 필터링
 * `scripts/03_tic407152808_deep_dive.py` — `TIC 407152808` 7섹터 정밀 분석, 무누수 블라인드 예측, TIC v8.2 플랑크 온도 및 계통 오차 평가
 * `scripts/04_generate_figures.py` — 300-DPI 그림 3종 생성
-* `scripts/05_catalog_audit.py` — Gaia DR3·DR4, AAVSO VSX, ExoFOP-TESS, Kostov+2025 실시간 감사
+* `scripts/05_catalog_audit.py` — Gaia DR3(`I/355/gaiadr3`·TAP)·DR4, AAVSO VSX(`vsx.aavso.org`, Algol 대조군), ExoFOP-TESS, Kostov+2025(`J/ApJS/279/50`, `TIC 8636` 대조군), Prša+2022 TESS-EBs 실시간 감사

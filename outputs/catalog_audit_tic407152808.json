@@ -6,11 +6,18 @@
   "gaia_dr3": {
     "phot_variable_flag": "NOT_AVAILABLE",
     "non_single_star": 0,
+    "teff_gspphot_k": null,
     "vari_eclipsing_binary_hits": 0,
     "nss_two_body_orbit_hits": 0
   },
   "gaia_dr4": {
     "phot_variable_flag": "VARIABLE",
+    "teff_gaia_source_k": 7832.689,
+    "teff_gspphot_k": 7832.689,
+    "teff_flame_model_k": 7814.662,
+    "teff_esphs_k": 7931.997,
+    "teff_gspspec_k": 8148.608,
+    "teff_gspspec_calib_k": 7164.934,
     "vari_eb_period_d": 7.68397,
     "vari_eb_freq_rv_flag": 3,
     "nss_solution_type": "SB1",
@@ -19,10 +26,25 @@
     "nss_k1_kms": 37.90078395799572,
     "nss_ecc": 0.018267365491587
   },
-  "aavso_vsx_60arcsec_hits": 0,
+  "aavso_vsx": {
+    "endpoint": "https://vsx.aavso.org/index.php",
+    "radius_arcsec": 60,
+    "hits": 0,
+    "positive_control_algol_hits": 1
+  },
   "exofop_tess": {
     "toi_hits": 0,
     "ctoi_hits": 0
   },
-  "kostov2025_tess_ebs_hits": 0
+  "kostov2025_ten_thousand": {
+    "vizier_id": "J/ApJS/279/50",
+    "table3_new_eb_hits": 0,
+    "table4_known_eb_hits": 0,
+    "table2_unvetted_hits": 0,
+    "positive_control_tic8636_hits": 1
+  },
+  "prsa2022_tess_ebs": {
+    "catalog_rows": 4584,
+    "hits": 0
+  }
 }

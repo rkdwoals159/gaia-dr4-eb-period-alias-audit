@@ -13,8 +13,8 @@ addressing all 6 peer-review items rigorously:
      holdout sectors (S85, S86) with zero holdout leakage.
   5. Transparent analysis of secondary eclipse (0.33% flat-bottomed total occultation),
      ellipsoidal modulation (0.30%), e*cos(w), duration ratio, and odd-even systematics.
-  6. Multi-catalog novelty & cross-check record (Gaia DR3, Gaia DR4, Kostov+2025, VSX,
-     ExoFOP, Prsa+2022).
+  6. Multi-catalog novelty & cross-check record (Gaia DR3, Gaia DR4, Kostov+2025,
+     Prsa+2022 TESS-EBs, VSX, ExoFOP).
 """
 
 import io
@@ -359,20 +359,33 @@ def main():
             )
             ecosw_variants.append(float(0.5 * np.pi * (ppv[0] - 0.5)))
     ecosw_sys_err = float(np.std(ecosw_variants))
-    ecosw_tot_err = float(np.hypot(ecosw_stat_err, max(ecosw_sys_err, 0.0005)))
+    # Conservative 0.0005 systematic floor (~1.8 min phase-zero/baseline/spot buffer,
+    # comparable to the 1.14 min max blind O-C residual) exceeds the 0.00006 fit-variant spread.
+    ecosw_sys_floor = 0.0005
+    ecosw_tot_err_measured = float(np.hypot(ecosw_stat_err, ecosw_sys_err))
+    ecosw_tot_err = float(np.hypot(ecosw_stat_err, max(ecosw_sys_err, ecosw_sys_floor)))
 
     # Surface brightness ratio S2/S1 ~ d_sec / d_prim (for total occultation & small companion)
     sb_ratio = float(pp_s[2] / pp_p[2])
-    # Primary Teff from TIC v8.2 (Paegert+ 2021, IV/39/tic82): 7794.4 +- 220.1 K
-    # Also report sensitivity to Gaia DR3 GSP-Phot Teff (8315 K)
+    sb_ratio_err = float(sb_ratio * np.hypot(d_sec_err / max(d_sec_pct, 1e-6), d_prim_err / max(d_prim_pct, 1e-6)))
+    # Primary Teff from TIC v8.2 (Paegert+ 2021, IV/39/tic82): 7794.4 +- 220.1 K.
+    # Gaia DR3 GSP-Phot has NO value for this source.
+    # Sensitivity check uses Gaia DR4 GSP-Phot Teff (7833 K).
     T1_tic = 7794.4
     T1_tic_err = 220.1
-    T1_gsp = 8315.0
+    T1_dr4_gsp = 7833.0
     T2_tess_tic = solve_companion_teff_tess(T1_tic, sb_ratio)
-    T2_tess_tic_lo = solve_companion_teff_tess(T1_tic - T1_tic_err, sb_ratio)
-    T2_tess_tic_hi = solve_companion_teff_tess(T1_tic + T1_tic_err, sb_ratio)
-    T2_tess_tic_err = 0.5 * (T2_tess_tic_hi - T2_tess_tic_lo)
-    T2_tess_gsp = solve_companion_teff_tess(T1_gsp, sb_ratio)
+    T2_err_t1 = 0.5 * (
+        solve_companion_teff_tess(T1_tic + T1_tic_err, sb_ratio)
+        - solve_companion_teff_tess(T1_tic - T1_tic_err, sb_ratio)
+    )
+    T2_err_sb = 0.5 * (
+        solve_companion_teff_tess(T1_tic, sb_ratio + sb_ratio_err)
+        - solve_companion_teff_tess(T1_tic, max(sb_ratio - sb_ratio_err, 1e-4))
+    )
+    # Propagate both T1 and eclipse-depth ratio errors in quadrature (excludes blackbody/M-dwarf model error).
+    T2_tess_tic_err = float(np.hypot(T2_err_t1, T2_err_sb))
+    T2_tess_dr4_gsp = solve_companion_teff_tess(T1_dr4_gsp, sb_ratio)
     T2_bol_naive = T1_tic * (sb_ratio ** 0.25)
 
     # Odd vs even depth test on ellipsoidal-detrended 200s data (in-eclipse bottom median |phi|<0.015)
@@ -390,9 +403,9 @@ def main():
     print(f"  Primary depth (trapezoid fit, 200s):     {d_prim_pct:.3f} +- {d_prim_err:.3f}% | T14 = {t14_prim_hr:.2f} hr")
     print(f"  Secondary depth (trapezoid fit, 200s):   {d_sec_pct:.3f} +- {d_sec_err:.3f}% (SNR={sec_snr:.1f}) | T14 = {t14_sec_hr:.2f} hr")
     print(f"  Secondary phase phi_sec = {phi_sec:.5f} +- {phi_sec_err:.5f}")
-    print(f"  e*cos(w) = {ecosw:+.5f} +- {ecosw_stat_err:.5f} (stat) +- {ecosw_sys_err:.5f} (sys) [tot +- {ecosw_tot_err:.5f}]")
-    print(f"  Surface brightness ratio S2/S1 = {sb_ratio:.4f}")
-    print(f"  Companion Teff (TIC v8.2 T1=7794+-220 K, TESS Planck): {T2_tess_tic:.0f} +- {T2_tess_tic_err:.0f} K (Gaia GSP T1=8315 K -> {T2_tess_gsp:.0f} K; naive T^4 -> {T2_bol_naive:.0f} K)")
+    print(f"  e*cos(w) = {ecosw:+.5f} +- {ecosw_stat_err:.5f} (stat) +- {ecosw_sys_err:.5f} (sys) [meas tot +- {ecosw_tot_err_measured:.5f}; floor +- {ecosw_tot_err:.5f}]")
+    print(f"  Surface brightness ratio S2/S1 = {sb_ratio:.4f} +- {sb_ratio_err:.4f}")
+    print(f"  Companion Teff (TIC v8.2 T1=7794+-220 K, TESS Planck, T1+depth err): {T2_tess_tic:.0f} +- {T2_tess_tic_err:.0f} K (T1 err={T2_err_t1:.0f} K, depth err={T2_err_sb:.0f} K; DR4 GSP T1=7833 K -> {T2_tess_dr4_gsp:.0f} K; naive T^4 -> {T2_bol_naive:.0f} K)")
     print(f"  Odd-even bottom median (|phi|<0.015, 200s): even={d_even_pct:.3f}%, odd={d_odd_pct:.3f}%, |diff|={oe_diff_pct:.3f}% (uncorr Welch p={p_oe_hc:.2e})")
 
     # Save complete upgraded metrics JSON
@@ -442,13 +455,18 @@ def main():
         "e_cos_w": ecosw,
         "e_cos_w_stat_err": ecosw_stat_err,
         "e_cos_w_sys_err": ecosw_sys_err,
+        "e_cos_w_sys_floor": ecosw_sys_floor,
+        "e_cos_w_tot_err_measured": ecosw_tot_err_measured,
         "e_cos_w_tot_err": ecosw_tot_err,
         "surface_brightness_ratio": sb_ratio,
+        "surface_brightness_ratio_err": sb_ratio_err,
         "primary_teff_tic_v82_k": T1_tic,
         "primary_teff_tic_v82_err_k": T1_tic_err,
         "companion_teff_tess_planck_k": T2_tess_tic,
         "companion_teff_tess_planck_err_k": T2_tess_tic_err,
-        "companion_teff_gsp8315_sensitivity_k": T2_tess_gsp,
+        "companion_teff_err_from_t1_k": T2_err_t1,
+        "companion_teff_err_from_depth_k": T2_err_sb,
+        "companion_teff_dr4_gsp7833_sensitivity_k": T2_tess_dr4_gsp,
         "companion_teff_bolometric_naive_k": T2_bol_naive,
         "odd_even_even_pct": d_even_pct,
         "odd_even_odd_pct": d_odd_pct,

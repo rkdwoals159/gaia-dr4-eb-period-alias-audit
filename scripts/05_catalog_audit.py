@@ -1,11 +1,12 @@
 """
 Step 5: Reproducible Multi-Catalog Audit for TIC 407152808 (Gaia DR4 530875416833052800).
-Live-queries:
-  1. ESA Gaia DR3 (gaia_source, vari_eclipsing_binary, nss_two_body_orbit)
-  2. ESA Gaia DR4 (gaia_source, vari_eclipsing_binary, nss_two_body_orbit, nss_masses)
-  3. Live AAVSO VSX VOTable cone query (radius 60")
+Live-queries (strict: non-200 or invalid responses raise RuntimeError; never silently record 0):
+  1. ESA Gaia DR3 (VizieR I/355/gaiadr3 fallback + ESA Gaia TAP for EB/NSS tables)
+  2. ESA Gaia DR4 (gaia_source incl. Teff, vari_eclipsing_binary, nss_two_body_orbit)
+  3. Live AAVSO VSX VOTable cone query on vsx.aavso.org (60" + Algol positive control)
   4. NASA ExoFOP-TESS JSON API (TOI / CTOI check)
-  5. Kostov et al. (2025) TESS-EBs HLSP catalog (MAST static CSV)
+  5. Kostov et al. (2025) TESS Ten Thousand Catalog via VizieR J/ApJS/279/50 (TIC 8636 positive control)
+  6. Prsa et al. (2022) TESS-EBs HLSP catalog (MAST s0001-s0026 CSV, 4,584 rows)
 Saves outputs/catalog_audit_tic407152808.json.
 """
 
@@ -13,7 +14,6 @@ import io
 import json
 import os
 import time
-import xml.etree.ElementTree as ET
 import pandas as pd
 import requests
 
@@ -26,83 +26,193 @@ GAIA_ID = 530875416833052800
 RA = 6.018705
 DEC = 69.760080
 GAIA_TAP = "https://gea.esac.esa.int/tap-server/tap/sync"
+VIZIER_ASU = "https://vizier.cfa.harvard.edu/viz-bin/asu-tsv"
+VSX_URL = "https://vsx.aavso.org/index.php"
+PRSA2022_URL = "https://archive.stsci.edu/hlsps/tess-ebs/hlsp_tess-ebs_tess_lcf-ffi_s0001-s0026_tess_v1.0_cat.csv"
 
 
-def gaia_query(adql: str):
-    for i in range(6):
+def gaia_query(adql: str, attempts: int = 8):
+    last_err = None
+    for i in range(attempts):
         try:
             r = requests.post(
                 GAIA_TAP,
                 data={"REQUEST": "doQuery", "LANG": "ADQL", "FORMAT": "csv", "QUERY": adql},
-                timeout=40,
+                timeout=30,
             )
             if r.status_code == 200 and not r.text.lstrip().startswith("<"):
                 return pd.read_csv(io.StringIO(r.text))
-            time.sleep(3 * (i + 1))
-        except Exception:
-            time.sleep(3 * (i + 1))
-    return None
+            last_err = f"HTTP {r.status_code}: {r.text[:160].strip()}"
+            print(f"    Gaia TAP retry {i+1}/{attempts} (HTTP {r.status_code})", flush=True)
+            time.sleep(2 * (i + 1))
+        except Exception as exc:
+            last_err = repr(exc)
+            print(f"    Gaia TAP retry {i+1}/{attempts} ({type(exc).__name__})", flush=True)
+            time.sleep(2 * (i + 1))
+    raise RuntimeError(f"Gaia TAP query failed after {attempts} attempts: {last_err}")
+
+
+def vizier_query(params: dict) -> pd.DataFrame:
+    r = requests.get(VIZIER_ASU, params=params, timeout=30)
+    if r.status_code != 200:
+        raise RuntimeError(f"VizieR query failed with HTTP {r.status_code}")
+    data_lines = []
+    header_seen = False
+    for line in r.text.splitlines():
+        if not line or line.startswith("#"):
+            continue
+        if not header_seen:
+            data_lines.append(line)
+            header_seen = True
+            continue
+        # Skip units and dashed separator lines right after header
+        if len(data_lines) == 1 and set(line.replace("\t", "").strip()).issubset(set("degarcsmK d10-3h.")):
+            continue
+        if set(line.replace("\t", "").replace(" ", "")).issubset({"-"}):
+            continue
+        data_lines.append(line)
+    if len(data_lines) <= 1:
+        return pd.DataFrame()
+    return pd.read_csv(io.StringIO("\n".join(data_lines)), sep="\t")
+
+
+def vsx_cone_hits(ra: float, dec: float, size_arcsec: int = 60) -> int:
+    r = requests.get(
+        VSX_URL,
+        params={
+            "view": "query.votable",
+            "coords": f"{ra:.6f} {dec:+.6f}",
+            "size": str(size_arcsec),
+            "unit": "3",
+        },
+        timeout=30,
+    )
+    if r.status_code != 200:
+        raise RuntimeError(f"VSX query failed with HTTP {r.status_code}")
+    if "<VOTABLE" not in r.text:
+        raise RuntimeError("VSX response did not contain a valid VOTABLE payload")
+    return r.text.count("<TR>")
 
 
 def main():
     audit = {"tic": TIC_ID, "gaia_source_id": GAIA_ID, "ra": RA, "dec": DEC}
 
-    # 1. Gaia DR3
-    print("[1/5] Querying ESA Gaia DR3...", flush=True)
-    dr3_gs = gaia_query(f"SELECT source_id, phot_variable_flag, non_single_star FROM gaiadr3.gaia_source WHERE source_id={GAIA_ID}")
+    # 1. Gaia DR3 (source & Teff via VizieR I/355/gaiadr3; EB/NSS via ESA Gaia TAP)
+    print("[1/6] Querying Gaia DR3...", flush=True)
+    dr3_v = vizier_query({
+        "-source": "I/355/gaiadr3",
+        "Source": str(GAIA_ID),
+        "-out": "Source,Teff,VarFlag,NSS",
+    })
+    dr3_teff = None
+    if len(dr3_v) and "Teff" in dr3_v.columns and pd.notna(dr3_v["Teff"].iloc[0]):
+        val = str(dr3_v["Teff"].iloc[0]).strip()
+        dr3_teff = float(val) if val else None
     dr3_eb = gaia_query(f"SELECT COUNT(*) AS n FROM gaiadr3.vari_eclipsing_binary WHERE source_id={GAIA_ID}")
     dr3_nss = gaia_query(f"SELECT COUNT(*) AS n FROM gaiadr3.nss_two_body_orbit WHERE source_id={GAIA_ID}")
     audit["gaia_dr3"] = {
-        "phot_variable_flag": str(dr3_gs["phot_variable_flag"].iloc[0]) if dr3_gs is not None and len(dr3_gs) else "ERR",
-        "non_single_star": int(dr3_gs["non_single_star"].iloc[0]) if dr3_gs is not None and len(dr3_gs) else -1,
-        "vari_eclipsing_binary_hits": int(dr3_eb.iloc[0, 0]) if dr3_eb is not None else -1,
-        "nss_two_body_orbit_hits": int(dr3_nss.iloc[0, 0]) if dr3_nss is not None else -1,
+        "phot_variable_flag": str(dr3_v["VarFlag"].iloc[0]).strip() if len(dr3_v) else "NOT_FOUND",
+        "non_single_star": int(dr3_v["NSS"].iloc[0]) if len(dr3_v) else -1,
+        "teff_gspphot_k": dr3_teff,
+        "vari_eclipsing_binary_hits": int(dr3_eb.iloc[0, 0]),
+        "nss_two_body_orbit_hits": int(dr3_nss.iloc[0, 0]),
     }
 
     # 2. Gaia DR4
-    print("[2/5] Querying ESA Gaia DR4...", flush=True)
-    dr4_gs = gaia_query(f"SELECT source_id, phot_variable_flag FROM gaiadr4.gaia_source WHERE source_id={GAIA_ID}")
-    dr4_eb = gaia_query(f"SELECT source_id, frequency, global_ranking, classification_score, frequency_rv_consistency_flag FROM gaiadr4.vari_eclipsing_binary WHERE source_id={GAIA_ID}")
-    dr4_nss = gaia_query(f"SELECT source_id, solution_type, period, period_error, semi_amplitude_primary, semi_amplitude_primary_error, eccentricity, eccentricity_error FROM gaiadr4.nss_two_body_orbit WHERE source_id={GAIA_ID}")
+    print("[2/6] Querying ESA Gaia DR4...", flush=True)
+    dr4_gs = gaia_query(
+        f"SELECT source_id, phot_variable_flag, teff FROM gaiadr4.gaia_source WHERE source_id={GAIA_ID}"
+    )
+    dr4_xp = gaia_query(
+        f"SELECT source_id, teff_gspphot, teff_flame_model FROM gaiadr4.ap_xp WHERE source_id={GAIA_ID}"
+    )
+    dr4_rvs = gaia_query(
+        f"SELECT source_id, teff_gspspec, teff_gspspec_calib FROM gaiadr4.ap_rvs WHERE source_id={GAIA_ID}"
+    )
+    dr4_hot = gaia_query(
+        f"SELECT source_id, teff_esphs FROM gaiadr4.ap_hot WHERE source_id={GAIA_ID}"
+    )
+    dr4_eb = gaia_query(
+        f"SELECT source_id, frequency, global_ranking, classification_score, frequency_rv_consistency_flag "
+        f"FROM gaiadr4.vari_eclipsing_binary WHERE source_id={GAIA_ID}"
+    )
+    dr4_nss = gaia_query(
+        f"SELECT source_id, solution_type, period, period_error, semi_amplitude_primary, "
+        f"semi_amplitude_primary_error, eccentricity, eccentricity_error "
+        f"FROM gaiadr4.nss_two_body_orbit WHERE source_id={GAIA_ID}"
+    )
+
+    def _opt_float(df, col):
+        if len(df) and col in df.columns and pd.notna(df[col].iloc[0]):
+            return float(df[col].iloc[0])
+        return None
+
     audit["gaia_dr4"] = {
-        "phot_variable_flag": str(dr4_gs["phot_variable_flag"].iloc[0]) if dr4_gs is not None and len(dr4_gs) else "ERR",
-        "vari_eb_period_d": round(1.0 / float(dr4_eb["frequency"].iloc[0]), 6) if dr4_eb is not None and len(dr4_eb) else None,
-        "vari_eb_freq_rv_flag": int(dr4_eb["frequency_rv_consistency_flag"].iloc[0]) if dr4_eb is not None and len(dr4_eb) else None,
-        "nss_solution_type": str(dr4_nss["solution_type"].iloc[0]) if dr4_nss is not None and len(dr4_nss) else None,
-        "nss_period_d": float(dr4_nss["period"].iloc[0]) if dr4_nss is not None and len(dr4_nss) else None,
-        "nss_period_err_d": float(dr4_nss["period_error"].iloc[0]) if dr4_nss is not None and len(dr4_nss) else None,
-        "nss_k1_kms": float(dr4_nss["semi_amplitude_primary"].iloc[0]) if dr4_nss is not None and len(dr4_nss) else None,
-        "nss_ecc": float(dr4_nss["eccentricity"].iloc[0]) if dr4_nss is not None and len(dr4_nss) else None,
+        "phot_variable_flag": str(dr4_gs["phot_variable_flag"].iloc[0]) if len(dr4_gs) else "NOT_FOUND",
+        "teff_gaia_source_k": _opt_float(dr4_gs, "teff"),
+        "teff_gspphot_k": _opt_float(dr4_xp, "teff_gspphot"),
+        "teff_flame_model_k": _opt_float(dr4_xp, "teff_flame_model"),
+        "teff_esphs_k": _opt_float(dr4_hot, "teff_esphs"),
+        "teff_gspspec_k": _opt_float(dr4_rvs, "teff_gspspec"),
+        "teff_gspspec_calib_k": _opt_float(dr4_rvs, "teff_gspspec_calib"),
+        "vari_eb_period_d": round(1.0 / float(dr4_eb["frequency"].iloc[0]), 6) if len(dr4_eb) else None,
+        "vari_eb_freq_rv_flag": int(dr4_eb["frequency_rv_consistency_flag"].iloc[0]) if len(dr4_eb) else None,
+        "nss_solution_type": str(dr4_nss["solution_type"].iloc[0]) if len(dr4_nss) else None,
+        "nss_period_d": float(dr4_nss["period"].iloc[0]) if len(dr4_nss) else None,
+        "nss_period_err_d": float(dr4_nss["period_error"].iloc[0]) if len(dr4_nss) else None,
+        "nss_k1_kms": float(dr4_nss["semi_amplitude_primary"].iloc[0]) if len(dr4_nss) else None,
+        "nss_ecc": float(dr4_nss["eccentricity"].iloc[0]) if len(dr4_nss) else None,
     }
 
-    # 3. Live AAVSO VSX (60 arcsec cone)
-    print("[3/5] Querying live AAVSO VSX (60 arcsec cone)...", flush=True)
-    r_vsx = requests.get(
-        "https://www.aavso.org/vsx/index.php",
-        params={"view": "query.votable", "coords": f"{RA:.6f} {DEC:+.6f}", "size": "60", "unit": "3"},
-        timeout=30,
-    )
-    vsx_hits = 0
-    if r_vsx.status_code == 200 and "<TR>" in r_vsx.text:
-        vsx_hits = r_vsx.text.count("<TR>")
-    audit["aavso_vsx_60arcsec_hits"] = vsx_hits
+    # 3. Live AAVSO VSX (vsx.aavso.org VOTable, 60 arcsec cone + Algol positive control)
+    print("[3/6] Querying live AAVSO VSX (with Algol positive control)...", flush=True)
+    ctrl_vsx = vsx_cone_hits(47.042219, 40.955647, 60)
+    if ctrl_vsx < 1:
+        raise RuntimeError(f"VSX positive control (Algol) returned {ctrl_vsx} hits; aborting audit.")
+    vsx_hits = vsx_cone_hits(RA, DEC, 60)
+    audit["aavso_vsx"] = {
+        "endpoint": VSX_URL,
+        "radius_arcsec": 60,
+        "hits": vsx_hits,
+        "positive_control_algol_hits": ctrl_vsx,
+    }
 
     # 4. NASA ExoFOP-TESS (TOI / CTOI)
-    print("[4/5] Querying NASA ExoFOP-TESS JSON API...", flush=True)
+    print("[4/6] Querying NASA ExoFOP-TESS JSON API...", flush=True)
     r_exo = requests.get(f"https://exofop.ipac.caltech.edu/tess/target.php?id={TIC_ID}&json", timeout=30)
-    j_exo = r_exo.json() if r_exo.status_code == 200 else {}
+    if r_exo.status_code != 200:
+        raise RuntimeError(f"ExoFOP-TESS query failed with HTTP {r_exo.status_code}")
+    j_exo = r_exo.json()
     audit["exofop_tess"] = {
         "toi_hits": len(j_exo.get("tois", []) or []),
         "ctoi_hits": len(j_exo.get("ctois", []) or []),
     }
 
-    # 5. Kostov et al. (2025) TESS-EBs HLSP static catalog
-    print("[5/5] Checking Kostov et al. (2025) TESS-EBs HLSP catalog...", flush=True)
-    kostov_url = "https://archive.stsci.edu/hlsps/tess-ebs/hlsp_tess-ebs_tess_lcf-ffi_s0001-s0026_tess_v1.0_cat.csv"
-    r_k = requests.get(kostov_url, timeout=45)
-    r_k.raise_for_status()
-    kdf = pd.read_csv(io.StringIO(r_k.text), usecols=["tess_id"])
-    audit["kostov2025_tess_ebs_hits"] = int((kdf["tess_id"] == TIC_ID).sum())
+    # 5. Kostov et al. (2025) TESS Ten Thousand Catalog (VizieR J/ApJS/279/50)
+    print("[5/6] Checking Kostov et al. (2025) J/ApJS/279/50 via VizieR...", flush=True)
+    k_ctrl = vizier_query({"-source": "J/ApJS/279/50/table3", "TIC": "8636"})
+    if len(k_ctrl) < 1:
+        raise RuntimeError("Kostov+2025 VizieR positive control (TIC 8636) returned 0 hits.")
+    k_t3 = vizier_query({"-source": "J/ApJS/279/50/table3", "TIC": str(TIC_ID)})
+    k_t4 = vizier_query({"-source": "J/ApJS/279/50/table4", "TIC": str(TIC_ID)})
+    k_t2 = vizier_query({"-source": "J/ApJS/279/50/table2", "TIC": str(TIC_ID)})
+    audit["kostov2025_ten_thousand"] = {
+        "vizier_id": "J/ApJS/279/50",
+        "table3_new_eb_hits": len(k_t3),
+        "table4_known_eb_hits": len(k_t4),
+        "table2_unvetted_hits": len(k_t2),
+        "positive_control_tic8636_hits": len(k_ctrl),
+    }
+
+    # 6. Prsa et al. (2022) TESS-EBs HLSP catalog (S1-S26, 2-min cadence, 4,584 rows)
+    print("[6/6] Checking Prsa et al. (2022) TESS-EBs HLSP catalog...", flush=True)
+    r_p = requests.get(PRSA2022_URL, timeout=45)
+    r_p.raise_for_status()
+    pdf = pd.read_csv(io.StringIO(r_p.text), usecols=["tess_id"])
+    audit["prsa2022_tess_ebs"] = {
+        "catalog_rows": len(pdf),
+        "hits": int((pdf["tess_id"] == TIC_ID).sum()),
+    }
 
     out_path = os.path.join(OUT_DIR, "catalog_audit_tic407152808.json")
     with open(out_path, "w", encoding="utf-8") as f:

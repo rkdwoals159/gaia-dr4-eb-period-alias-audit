@@ -5,7 +5,8 @@ End-to-end reproduction runner for:
    TIC 407152808"
 
 Runs all pipeline stages sequentially from live ESA Gaia DR4 TAP,
-NASA MAST static TESS archives, AAVSO VSX, ExoFOP-TESS, and Kostov+2025.
+NASA MAST static TESS archives, AAVSO VSX (vsx.aavso.org, with positive control),
+ExoFOP-TESS, Kostov+2025 (VizieR J/ApJS/279/50), and Prsa+2022 TESS-EBs.
 """
 
 import subprocess
