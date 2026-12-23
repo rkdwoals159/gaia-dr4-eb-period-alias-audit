@@ -14,8 +14,10 @@ import io
 import json
 import os
 import time
+import numpy as np
 import pandas as pd
 import requests
+from astropy.io import fits
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT_DIR = os.path.join(BASE_DIR, "outputs")
@@ -98,7 +100,7 @@ def main():
     audit = {"tic": TIC_ID, "gaia_source_id": GAIA_ID, "ra": RA, "dec": DEC}
 
     # 1. Gaia DR3 (source & Teff via VizieR I/355/gaiadr3; EB/NSS via ESA Gaia TAP)
-    print("[1/6] Querying Gaia DR3...", flush=True)
+    print("[1/7] Querying Gaia DR3...", flush=True)
     dr3_v = vizier_query({
         "-source": "I/355/gaiadr3",
         "Source": str(GAIA_ID),
@@ -119,7 +121,7 @@ def main():
     }
 
     # 2. Gaia DR4
-    print("[2/6] Querying ESA Gaia DR4...", flush=True)
+    print("[2/7] Querying ESA Gaia DR4...", flush=True)
     dr4_gs = gaia_query(
         f"SELECT source_id, phot_variable_flag, teff FROM gaiadr4.gaia_source WHERE source_id={GAIA_ID}"
     )
@@ -165,7 +167,7 @@ def main():
     }
 
     # 3. Live AAVSO VSX (vsx.aavso.org VOTable, 60 arcsec cone + Algol positive control)
-    print("[3/6] Querying live AAVSO VSX (with Algol positive control)...", flush=True)
+    print("[3/7] Querying live AAVSO VSX (with Algol positive control)...", flush=True)
     ctrl_vsx = vsx_cone_hits(47.042219, 40.955647, 60)
     if ctrl_vsx < 1:
         raise RuntimeError(f"VSX positive control (Algol) returned {ctrl_vsx} hits; aborting audit.")
@@ -178,7 +180,7 @@ def main():
     }
 
     # 4. NASA ExoFOP-TESS (TOI / CTOI)
-    print("[4/6] Querying NASA ExoFOP-TESS JSON API...", flush=True)
+    print("[4/7] Querying NASA ExoFOP-TESS JSON API...", flush=True)
     r_exo = requests.get(f"https://exofop.ipac.caltech.edu/tess/target.php?id={TIC_ID}&json", timeout=30)
     if r_exo.status_code != 200:
         raise RuntimeError(f"ExoFOP-TESS query failed with HTTP {r_exo.status_code}")
@@ -189,7 +191,7 @@ def main():
     }
 
     # 5. Kostov et al. (2025) TESS Ten Thousand Catalog (VizieR J/ApJS/279/50)
-    print("[5/6] Checking Kostov et al. (2025) J/ApJS/279/50 via VizieR (TIC + 120\" cone)...", flush=True)
+    print("[5/7] Checking Kostov et al. (2025) J/ApJS/279/50 via VizieR (TIC + 120\" cone)...", flush=True)
     k_ctrl = vizier_query({"-source": "J/ApJS/279/50/table3", "TIC": "8636"})
     if len(k_ctrl) < 1:
         raise RuntimeError("Kostov+2025 VizieR positive control (TIC 8636) returned 0 hits.")
@@ -226,13 +228,86 @@ def main():
     }
 
     # 6. Prsa et al. (2022) TESS-EBs HLSP catalog (S1-S26, 2-min cadence, 4,584 rows)
-    print("[6/6] Checking Prsa et al. (2022) TESS-EBs HLSP catalog...", flush=True)
+    print("[6/7] Checking Prsa et al. (2022) TESS-EBs HLSP catalog...", flush=True)
     r_p = requests.get(PRSA2022_URL, timeout=45)
     r_p.raise_for_status()
     pdf = pd.read_csv(io.StringIO(r_p.text), usecols=["tess_id"])
     audit["prsa2022_tess_ebs"] = {
         "catalog_rows": len(pdf),
         "hits": int((pdf["tess_id"] == TIC_ID).sum()),
+    }
+
+    # 7. Verify Kostov+2025 Table 2 neighbor TIC 407152799 (60.0" away) QLP blend on TIC 407152808 ephemeris
+    print("[7/7] Verifying Kostov+2025 table2 neighbor TIC 407152799 QLP light curve on target ephemeris...", flush=True)
+    p_ref = 3.8419607
+    t0_ref = 1791.594025
+    qlp_times, qlp_fluxes, qlp_secs = [], [], []
+    for sec in (52, 58, 78, 85, 86):
+        qlp_url = (
+            f"https://archive.stsci.edu/hlsps/qlp/s{sec:04d}/"
+            f"0000/0004/0715/2799/"
+            f"hlsp_qlp_tess_ffi_s{sec:04d}-0000000407152799_tess_v01_llc.fits"
+        )
+        rq = requests.get(qlp_url, timeout=30)
+        if rq.status_code != 200:
+            continue
+        with fits.open(io.BytesIO(rq.content)) as hdul:
+            dat = hdul[1].data
+            cols = set(dat.names)
+            t = np.asarray(dat["TIME"], dtype=float)
+            fcol = "KSPSAP_FLUX" if "KSPSAP_FLUX" in cols else "SAP_FLUX"
+            f = np.asarray(dat[fcol], dtype=float)
+            q = np.asarray(dat["QUALITY"], dtype=int) if "QUALITY" in cols else np.zeros(len(t), dtype=int)
+        m = np.isfinite(t) & np.isfinite(f) & (q == 0)
+        if np.sum(m) > 50:
+            t_s, f_s = t[m], f[m]
+            f_s = f_s / np.median(f_s)
+            qlp_times.append(t_s)
+            qlp_fluxes.append(f_s)
+            qlp_secs.append(sec)
+
+    if not qlp_times:
+        raise RuntimeError("Failed to download any QLP light curve for neighbor TIC 407152799")
+
+    qt = np.concatenate(qlp_times)
+    qf = np.concatenate(qlp_fluxes)
+    qphi = ((qt - t0_ref + 0.25 * p_ref) % p_ref) / p_ref - 0.25  # [-0.25, 0.75)
+
+    ooe_q = (np.abs(qphi) > 0.06) & (np.abs(qphi - 0.5) > 0.06)
+    base_q = float(np.median(qf[ooe_q]))
+    mad_q = float(1.4826 * np.median(np.abs(qf[ooe_q] - base_q)))
+
+    def _phase_drop(phi_c, hw=0.015):
+        dphi = np.abs(((qphi - phi_c + 0.5) % 1.0) - 0.5)
+        m_in = dphi < hw
+        n_in = int(np.sum(m_in))
+        if n_in < 3:
+            return None, None, n_in
+        drop_pct = float((base_q - np.median(qf[m_in])) / base_q * 100.0)
+        snr = float((base_q - np.median(qf[m_in])) / (mad_q / np.sqrt(n_in)))
+        return round(drop_pct, 2), round(snr, 1), n_in
+
+    prim_drop, prim_snr, prim_n = _phase_drop(0.0, hw=0.015)
+    sec_drop, sec_snr, sec_n = _phase_drop(0.5, hw=0.015)
+    ctrl_drops = {}
+    for cp in (0.20, 0.35, 0.65, 0.80):
+        cd, cs, _ = _phase_drop(cp, hw=0.015)
+        ctrl_drops[f"phi_{cp:.2f}_drop_pct"] = cd
+
+    audit["kostov2025_neighbor_tic407152799_qlp_blend"] = {
+        "neighbor_tic": 407152799,
+        "sep_arcsec": 59.95,
+        "qlp_sectors": qlp_secs,
+        "n_points": int(len(qt)),
+        "target_ephem_P_d": p_ref,
+        "target_ephem_T0_btjd": t0_ref,
+        "primary_phase0_drop_pct": prim_drop,
+        "primary_phase0_snr": prim_snr,
+        "primary_phase0_n_pts": prim_n,
+        "secondary_phase05_drop_pct": sec_drop,
+        "secondary_phase05_snr": sec_snr,
+        "control_phases": ctrl_drops,
+        "confirmed_same_blended_signal": bool(prim_drop is not None and prim_drop > 20.0 and prim_snr > 20.0),
     }
 
     out_path = os.path.join(OUT_DIR, "catalog_audit_tic407152808.json")

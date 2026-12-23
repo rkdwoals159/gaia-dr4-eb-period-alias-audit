@@ -61,5 +61,30 @@
   "prsa2022_tess_ebs": {
     "catalog_rows": 4584,
     "hits": 0
+  },
+  "kostov2025_neighbor_tic407152799_qlp_blend": {
+    "neighbor_tic": 407152799,
+    "sep_arcsec": 59.95,
+    "qlp_sectors": [
+      52,
+      58,
+      85,
+      86
+    ],
+    "n_points": 32689,
+    "target_ephem_P_d": 3.8419607,
+    "target_ephem_T0_btjd": 1791.594025,
+    "primary_phase0_drop_pct": 81.36,
+    "primary_phase0_snr": 243.9,
+    "primary_phase0_n_pts": 368,
+    "secondary_phase05_drop_pct": 6.92,
+    "secondary_phase05_snr": 33.2,
+    "control_phases": {
+      "phi_0.20_drop_pct": -2.05,
+      "phi_0.35_drop_pct": -0.79,
+      "phi_0.65_drop_pct": -0.59,
+      "phi_0.80_drop_pct": -0.45
+    },
+    "confirmed_same_blended_signal": true
   }
 }
