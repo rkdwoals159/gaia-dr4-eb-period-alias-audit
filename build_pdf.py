@@ -1,9 +1,10 @@
-"""Convert REPORT_TIC407152808.md to a clean, publication-grade PDF
-using clean HTML styling (Malgun Gothic + embedded high-DPI PNGs) and headless MS Edge."""
+"""Convert README.ko.md to a print PDF using HTML styling (embedded high-DPI PNGs)
+and headless Chrome or MS Edge (macOS / Windows / Linux)."""
 
 import base64
 import html
 import re
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -14,6 +15,14 @@ PDF_PATH = BASE / "REPORT_GAIA_DR4_ALIAS_AUDIT_KO.pdf"
 
 
 def clean_math_body(s: str) -> str:
+    # Unwrap font commands first so nested subscripts such as P_{\mathrm{EB}} resolve.
+    s = re.sub(r"\\(?:mathrm|text)\{([^{}]*)\}", r"\1", s)
+    s = s.replace("<", "&lt;").replace(">", "&gt;")
+    s = s.replace(r"\lvert", "|").replace(r"\rvert", "|")
+    s = s.replace(r"\{", "&#123;").replace(r"\}", "&#125;")
+    for cmd, ent in ((r"\max", "max"), (r"\ge", "&ge;"), (r"\le", "&le;"), (r"\to", "&rarr;"),
+                     (r"\phi", "&phi;"), (r"\chi", "&chi;")):
+        s = re.sub(re.escape(cmd) + r"(?![A-Za-z])", ent, s)
     s = s.replace(r"\%", "%").replace(r"\pi", "&pi;")
     s = s.replace(r"\pm", "&plusmn;").replace(r"\approx", "&approx;").replace(r"\sim", "~")
     s = s.replace(r"\Rightarrow", "&rArr;").replace(r"\implies", "&rArr;").replace(r"\times", "&times;")
@@ -27,8 +36,8 @@ def clean_math_body(s: str) -> str:
     s = re.sub(r"\\sqrt\{([^}]+)\}", r"&radic;(\1)", s)
     s = re.sub(r"_\{([^}]+)\}", r"<sub>\1</sub>", s)
     s = re.sub(r"\^\{([^}]+)\}", r"<sup>\1</sup>", s)
-    s = re.sub(r"_(&#[0-9]+;|[A-Za-z0-9]+)", r"<sub>\1</sub>", s)
-    s = re.sub(r"\^(&deg;|[A-Za-z0-9]+)", r"<sup>\1</sup>", s)
+    s = re.sub(r"_(&#?[A-Za-z0-9]+;|[A-Za-z0-9])", r"<sub>\1</sub>", s)
+    s = re.sub(r"\^(&deg;|[A-Za-z0-9])", r"<sup>\1</sup>", s)
     # Fix degree sign inside sup -> bare degree sign
     s = s.replace("<sup>&deg;</sup>", "&deg;")
     s = s.replace("{", "").replace("}", "")
@@ -127,6 +136,10 @@ def md_to_html(md_text: str) -> str:
             close_lists()
             continue
 
+        # GitHub-only chrome (language switch, shields.io badges) has no place in print
+        if s.startswith(("<p ", "</p>", "[![")) or s.strip().startswith("<a href"):
+            continue
+
         if s.strip() == "---":
             close_lists()
             out.append("<hr/>")
@@ -159,7 +172,7 @@ def md_to_html(md_text: str) -> str:
 
         # Lists (preserve explicit numbering for ordered items so nested bullets don't reset counter!)
         m_ol = re.match(r"^\s*(\d+)\.\s+(.*)$", s)
-        m_ul = re.match(r"^\s*-\s+(.*)$", s)
+        m_ul = re.match(r"^\s*[-*]\s+(.*)$", s)
         if m_ol:
             if in_ul:
                 out.append("</ul>")
@@ -191,16 +204,16 @@ def main():
 <html lang="ko">
 <head>
 <meta charset="utf-8"/>
-<title>TIC 407152808 발견 및 검증 리포트</title>
+<title>ESA Gaia DR4 식쌍성 SB2 주기 별칭 독립 점검 및 TESS 검증</title>
 <style>
   @page {{
     size: A4;
-    margin: 16mm 15mm 16mm 15mm;
+    margin: 11mm 15mm 11mm 15mm;
   }}
   body {{
-    font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
-    font-size: 9.6pt;
-    line-height: 1.55;
+    font-family: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+    font-size: 9.4pt;
+    line-height: 1.5;
     color: #1a1a1a;
     max-width: 100%;
   }}
@@ -231,7 +244,7 @@ def main():
   p {{ margin: 5px 0 7px 0; }}
   p.ol-item {{ margin: 6px 0 4px 0; padding-left: 6px; }}
   ul, ol {{ margin: 3px 0 7px 0; padding-left: 22px; }}
-  li {{ margin-bottom: 3px; }}
+  li {{ margin-bottom: 2px; }}
   table {{
     width: 100%;
     border-collapse: collapse;
@@ -245,7 +258,7 @@ def main():
     text-align: left;
     vertical-align: top;
   }}
-  th:last-child, td:last-child {{ white-space: nowrap; }}
+  th, td {{ word-break: keep-all; overflow-wrap: anywhere; }}
   th {{
     background: #eef3f9;
     color: #0b2545;
@@ -296,7 +309,7 @@ def main():
     page-break-inside: avoid;
   }}
   .fig img {{
-    max-width: 100%;
+    max-width: 92%;
     height: auto;
     border: 1px solid #e2e8f0;
     border-radius: 4px;
@@ -316,11 +329,13 @@ def main():
     HTML_PATH.write_text(full_html, encoding="utf-8")
     print(f"Wrote print HTML -> {HTML_PATH}")
 
-    # Find Microsoft Edge on Windows
+    # Find a Chromium-based browser
     edge_candidates = [
         r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
         r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
         r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+        *filter(None, map(shutil.which, ("google-chrome", "chromium", "msedge"))),
     ]
     browser = next((p for p in edge_candidates if Path(p).exists()), None)
     if not browser:

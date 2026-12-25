@@ -9,7 +9,7 @@ addressing all 6 peer-review items rigorously:
   3. Calibrated eclipse-timing uncertainties (template cross-correlation / profile fit
      consistent with empirical O-C scatter, ~0.5-1.5 min in 200s sectors rather than 8 min).
   4. Strictly zero-leakage blind test: BLS + linear ephemeris derived EXCLUSIVELY from
-     2019-2022 training sectors (S18, S19, S25, S52, S58), then predicting 2024-2025
+     2019-2022 training sectors (S18, S19, S25, S52, S58), then predicting 2024
      holdout sectors (S85, S86) with zero holdout leakage.
   5. Transparent analysis of secondary eclipse (0.33% flat-bottomed total occultation),
      ellipsoidal modulation (0.30%), e*cos(w), duration ratio, and odd-even systematics.
@@ -237,7 +237,7 @@ def main():
     ecl_tr = measure_eclipses_given_ephem(time, flux, ferr, sector, P_init_tr, T0_init_tr, sectors_allowed=train_secs)
     P_tr, P_tr_err, T0_tr, T0_tr_err, chi2_tr, oc_tr_min = fit_linear_ephemeris(ecl_tr)
 
-    # Now predict 2024-2025 holdout eclipses (S85, S86) strictly using (P_tr, T0_tr)!
+    # Now predict 2024 holdout eclipses (S85, S86) strictly using (P_tr, T0_tr)!
     ecl_te = measure_eclipses_given_ephem(time, flux, ferr, sector, P_tr, T0_tr, sectors_allowed=test_secs)
     t_pred_te = T0_tr + ecl_te["epoch"].values * P_tr
     oc_te_min = (ecl_te["t_mid_btjd"].values - t_pred_te) * 1440.0
@@ -245,7 +245,7 @@ def main():
     blind_max_min = float(np.max(np.abs(oc_te_min)))
     blind_mean_min = float(np.mean(oc_te_min))
 
-    print("=== 1. STRICTLY ZERO-LEAKAGE BLIND TEST (Train 2019-2022 -> Predict 2024-2025) ===")
+    print("=== 1. STRICTLY ZERO-LEAKAGE BLIND TEST (Train 2019-2022 -> Predict 2024) ===")
     print(f"  Training sectors ({train_secs}): {len(ecl_tr)} eclipses, P_tr = {P_tr:.7f} +- {P_tr_err:.7f} d (chi2_red={chi2_tr:.2f})")
     print(f"  Holdout sectors ({test_secs}):   {len(ecl_te)} eclipses predicted 2.0-2.1 yr ahead")
     print(f"  Blind O-C mean = {blind_mean_min:+.2f} min, RMS = {blind_rms_min:.2f} min, max |O-C| = {blind_max_min:.2f} min")
@@ -269,7 +269,7 @@ def main():
     prec_gain = p_dr4_sb1_err / P_all_err
 
     print("\n=== 2. FULL 7-SECTOR CALIBRATED EPHEMERIS ===")
-    print(f"  N_eclipses = {len(ecl_all)} across 7 sectors (2019-2025, baseline = {(time.max()-time.min())/365.25:.2f} yr)")
+    print(f"  N_eclipses = {len(ecl_all)} across 7 sectors (2019-2024, baseline = {(time.max()-time.min())/365.25:.2f} yr)")
     print(f"  P_TESS     = {P_all:.7f} +- {P_all_err:.7f} d (chi2_red = {chi2_all:.2f})")
     print(f"  T0_TESS    = {T0_all:.6f} +- {T0_all_err:.6f} BTJD (BJD {T0_all + 2457000.0:.6f})")
     print(f"  O-C RMS (all) = {oc_rms_all:.2f} min | O-C RMS (200s S58/85/86) = {oc_rms_200s:.2f} min | Median 200s err = {med_err_200s:.2f} min")

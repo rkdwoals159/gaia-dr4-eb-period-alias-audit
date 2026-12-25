@@ -152,21 +152,21 @@ def make_fig1():
     x = np.arange(2)
     bw = 0.45
     axD.bar(x, c_flagged, bw, color="#4299e1", label=f"DR4 Already Flagged (flag=2,3; N={sum(c_flagged)})")
-    axD.bar(x, c_sb2_skip, bw, bottom=c_flagged, color="#ed8936", label=f"Unflagged SB2 Blind Spot (flag=-2; N={sum(c_sb2_skip)})")
+    axD.bar(x, c_sb2_skip, bw, bottom=c_flagged, color="#ed8936", label=f"SB2, Outside Flag Scope (flag=-2; N={sum(c_sb2_skip)})")
     axD.bar(x, c_missed, bw, bottom=np.array(c_flagged) + np.array(c_sb2_skip), color="#e53e3e",
             label=f"Other SB1 <5σ (flag=0,1; N={sum(c_missed)})")
     for i in range(2):
         tot = c_flagged[i] + c_sb2_skip[i] + c_missed[i]
-        axD.text(i, tot + 10, f"Exact <5σ = {tot}\n(SB2 blind spot: {c_sb2_skip[i]})",
+        axD.text(i, tot + 10, f"Exact <5σ = {tot}\n(SB2, flag=-2: {c_sb2_skip[i]})",
                  ha="center", va="bottom", fontsize=8.2, fontweight="bold")
     axD.set_xticks(x)
     axD.set_xticklabels(categories, fontsize=8.8)
     axD.set_ylabel("Number of Exact (<5σ) Harmonic Aliases")
     axD.set_ylim(0, 470)
-    axD.set_title("D. Gaia DR4 Flag Coverage & SB2 Blind Spot (N = 681 Exact <5σ)")
+    axD.set_title("D. Gaia DR4 Flag Coverage & SB2 Aliases (N = 681 Exact <5σ)")
     axD.legend(loc="upper right", frameon=True, framealpha=0.92, fontsize=7.3)
 
-    fig.suptitle("Independent Audit of Harmonic Period Aliases & SB2 Blind Spots in ESA Gaia DR4 (2026-12-02)",
+    fig.suptitle("Independent Audit of Harmonic Period Aliases, Including SB2, in ESA Gaia DR4 (2026-12-02)",
                  fontsize=12.2, fontweight="bold", y=0.98)
     out_p = os.path.join(FIG_DIR, "fig1_gaia_dr4_alias_landscape.png")
     fig.savefig(out_p, bbox_inches="tight")
@@ -180,14 +180,14 @@ def make_fig2():
 
     # 6 showcase targets:
     # Top row (2x_alias): TIC 252725535 (NSS_SB_TRUE), TIC 77420893 (NSS_SB_TRUE), TIC 266140785 (EB_PHOT_TRUE - SB1 aliased!)
-    # Bottom row (0.5x_alias): TIC 115549556 (SB1 NSS_SB_TRUE), TIC 301872681 (SB2 unflagged NSS_SB_TRUE), TIC 229910746 (SB2 unflagged NSS_SB_TRUE)
+    # Bottom row (0.5x_alias): TIC 115549556 (SB1 NSS_SB_TRUE), TIC 301872681 (SB2 flag=-2 NSS_SB_TRUE), TIC 229910746 (SB2 flag=-2 NSS_SB_TRUE)
     showcase = [
         (252725535, "NSS_SB_TRUE", "2× Alias (SB1): DR4 EB Aliased\nSec. Eclipse at P_SB=5.963 d (0.98%, SNR=192)"),
         (77420893,  "NSS_SB_TRUE", "2× Alias (SB1): DR4 EB Aliased\nSec. Eclipse at P_SB=2.150 d (1.97%, SNR=45)"),
         (266140785, "EB_PHOT_TRUE", "2× Alias (SB1, flag=3): DR4 SB1 ALIASED!\nOdd-Even Diff 23.5% at P_EB=4.247 d (p=3e-47)"),
         (115549556, "NSS_SB_TRUE", "0.5× Alias (SB1): DR4 EB Aliased\nOdd-Even Diff 49.2% at P_SB=6.582 d (p=6e-104)"),
-        (301872681, "NSS_SB_TRUE", "0.5× Alias (SB2, Unflagged flag=-2)\nOdd-Even Diff 18.0% at P_SB=4.907 d (p=1e-29)"),
-        (229910746, "NSS_SB_TRUE", "0.5× Alias (SB2, Unflagged flag=-2)\nOdd-Even Diff 14.9% at P_SB=2.506 d (p=9e-25)"),
+        (301872681, "NSS_SB_TRUE", "0.5× Alias (SB2, flag=-2)\nOdd-Even Diff 18.0% at P_SB=4.907 d (p=1e-29)"),
+        (229910746, "NSS_SB_TRUE", "0.5× Alias (SB2, flag=-2)\nOdd-Even Diff 14.9% at P_SB=2.506 d (p=9e-25)"),
     ]
 
     fig, axes = plt.subplots(2, 3, figsize=(14.5, 8.2))
@@ -312,7 +312,7 @@ def make_fig3():
                  yerr=ecl.loc[is_200s, "t_mid_err_min"], fmt="o", ms=4.8, color="#2b6cb0",
                  capsize=2, label=f"200s sectors (S58, 78, 85, 86; RMS={m['tess_oc_rms_200s_min']:.2f} min)")
     axC.axhline(0.0, color="#1a202c", ls="--", lw=0.9)
-    axC.set_xlabel("Eclipse Epoch E (5.13-yr Baseline, 2019–2025)")
+    axC.set_xlabel("Eclipse Epoch E (5.13-yr Baseline, 2019–2024)")
     axC.set_ylabel("O − C Residual (minutes)")
     axC.set_ylim(-3.5, 3.5)
     axC.set_title(f"C. 40-Eclipse O−C (χ²_red={m['tess_ephem_chi2_red']:.2f}; 141× DR4 SB1 Prec.)")
@@ -334,7 +334,7 @@ def make_fig3():
     axD.errorbar(E_tr, oc_tr, yerr=tr["t_mid_err_min"], fmt="o", ms=4.5, color="#2b6cb0",
                  capsize=2, label="Train 2019–2022 (S18–S58; N=25)")
     axD.errorbar(te["epoch"], oc_te, yerr=te["t_mid_err_min"], fmt="D", ms=5.0, color="#e53e3e",
-                 capsize=2, label=f"Blind Holdout 2024–2025 (N=16; RMS={m['blind_oc_rms_min']:.2f} min)")
+                 capsize=2, label=f"Blind Holdout 2024 (N=16; RMS={m['blind_oc_rms_min']:.2f} min)")
     axD.axvspan(310, 520, color="#fff5f5", alpha=0.65, zorder=0)
     axD.axvline(310, color="#c53030", ls=":", lw=1.1)
     axD.axhline(0.0, color="#1a202c", ls="--", lw=0.9)
