@@ -1,8 +1,6 @@
 """
 End-to-end reproduction runner for:
-  "Independent Audit of SB2 Period Aliases and TESS
-   Verification in ESA Gaia DR4 Eclipsing Binaries, with a Deep-Dive on
-   TIC 407152808"
+  "Resolving Conflicting Gaia DR4 Eclipsing-Binary Periods with TESS"
 
 Runs all pipeline stages sequentially from live ESA Gaia DR4 TAP,
 NASA MAST static TESS archives, AAVSO VSX (vsx.aavso.org, with positive control),
@@ -25,6 +23,7 @@ SCRIPTS = [
     ROOT / "scripts" / "06_tic407152808_per_secondary.py",
     ROOT / "scripts" / "07_gaia_epoch_rv_check.py",
     ROOT / "scripts" / "08_spoc_dv_secondary.py",
+    ROOT / "scripts" / "09_unlisted_sb2_periods.py",
 ]
 
 

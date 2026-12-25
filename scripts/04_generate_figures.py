@@ -58,7 +58,7 @@ def make_fig1():
 
     # Star TIC 407152808
     axA.scatter([3.841995], [7.68397], marker="*", s=180, c="#ffd700", edgecolors="#1a202c", linewidths=0.9, zorder=10,
-                label="TIC 407152808 (flagship 2× case)")
+                label="TIC 407152808 (2× case)")
 
     xs = np.logspace(-0.8, 3.0, 200)
     axA.plot(xs, xs, "k--", lw=0.8, alpha=0.5)
@@ -344,7 +344,7 @@ def make_fig3():
     axD.set_title("D. Zero-Leakage Blind Forecast (2 yr Ahead, max |O−C| = 1.14 min)")
     axD.legend(loc="lower left", frameon=True, framealpha=0.92, fontsize=7.6)
 
-    fig.suptitle("Flagship Case Study: TIC 407152808 (Gaia DR4 530875416833052800) — Period-Alias Resolution & Secondary Occultation",
+    fig.suptitle("Re-analysis: TIC 407152808 (Gaia DR4 530875416833052800) — Period-Alias Resolution & Secondary Occultation",
                  fontsize=12.0, fontweight="bold", y=0.98)
     out_p = os.path.join(FIG_DIR, "fig3_tic407152808_deep_dive.png")
     fig.savefig(out_p, bbox_inches="tight")

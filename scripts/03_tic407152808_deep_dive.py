@@ -1,5 +1,5 @@
 """
-Step 3: Upgraded Flagship Deep-Dive on TIC 407152808 (Gaia DR4 530875416833052800),
+Step 3: Deep-Dive on TIC 407152808 (Gaia DR4 530875416833052800),
 addressing all 6 peer-review items rigorously:
   1. Direct comparison against Gaia DR4 vari_eclipsing_binary (2x-aliased P=7.684d)
      and Gaia DR4 nss_two_body_orbit (SB1 P=3.841995 +- 0.000050d, K1=37.90 +- 0.39 km/s,

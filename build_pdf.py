@@ -204,7 +204,7 @@ def main():
 <html lang="ko">
 <head>
 <meta charset="utf-8"/>
-<title>ESA Gaia DR4 식쌍성 SB2 주기 별칭 독립 점검 및 TESS 검증</title>
+<title>Gaia DR4에서 서로 어긋난 식쌍성 주기의 TESS 판별</title>
 <style>
   @page {{
     size: A4;
