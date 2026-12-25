@@ -309,7 +309,7 @@ def main():
     page-break-inside: avoid;
   }}
   .fig img {{
-    max-width: 92%;
+    max-width: 80%;
     height: auto;
     border: 1px solid #e2e8f0;
     border-radius: 4px;

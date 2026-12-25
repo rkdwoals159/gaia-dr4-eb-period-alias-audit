@@ -23,6 +23,8 @@ SCRIPTS = [
     ROOT / "scripts" / "04_generate_figures.py",
     ROOT / "scripts" / "05_catalog_audit.py",
     ROOT / "scripts" / "06_tic407152808_per_secondary.py",
+    ROOT / "scripts" / "07_gaia_epoch_rv_check.py",
+    ROOT / "scripts" / "08_spoc_dv_secondary.py",
 ]
 
 

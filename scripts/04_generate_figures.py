@@ -299,7 +299,7 @@ def make_fig3():
     axB.set_ylim(0.9955, 1.0018)
     axB.set_xlabel("Orbital Phase (Secondary Occultation Zoom)")
     axB.set_ylabel("Ellipsoidal-Detrended Flux")
-    axB.set_title(f"B. Unreported Secondary Eclipse ({m['secondary_depth_pct']:.3f}%, T_eff,2 ≈ {m['companion_teff_tess_planck_k']:.0f}±{m['companion_teff_tess_planck_err_k']:.0f} K)")
+    axB.set_title(f"B. Secondary Eclipse ({m['secondary_depth_pct']:.3f}%, T_eff,2 ≈ {m['companion_teff_tess_planck_k']:.0f}±{m['companion_teff_tess_planck_err_k']:.0f} K)")
     axB.legend(loc="lower left", frameon=True, framealpha=0.92, fontsize=7.6)
 
     # --- Panel C: 5.13-yr Calibrated O-C Diagram ---
